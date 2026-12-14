@@ -92,7 +92,7 @@ server:
         http-only: true
         secure: ${SESSION_COOKIE_SECURE:true}
         same-site: ${SESSION_COOKIE_SAME_SITE:lax}
-        max-age: 1800
+        max-age: 30m
         name: BustrakerSession
 management:
   endpoints:
@@ -107,8 +107,11 @@ jwt:
 carto:
   api-key: ${CARTO_API_KEY:}
 app:
+  shared-state:
+    redis-enabled: false
   models:
     base-url: ${MODELS_API_BASE_URL:http://localhost:8000}
+    api-token: ${MODELS_API_TOKEN:}
   admin:
     approver-email: ${ADMIN_APPROVER_EMAIL:}
   public-base-url: ${RENDER_EXTERNAL_URL:${APP_PUBLIC_BASE_URL:http://localhost:${PORT:5679}}}

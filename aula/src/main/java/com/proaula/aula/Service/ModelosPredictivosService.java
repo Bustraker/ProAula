@@ -7,6 +7,7 @@ import com.proaula.aula.dto.modelos.RiesgoRetrasoResponse;
 import com.proaula.aula.dto.modelos.SugerenciasDestinoRequest;
 import com.proaula.aula.dto.modelos.SugerenciasDestinoResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.ResourceAccessException;
@@ -16,10 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ModelosPredictivosService {
-    private final RestClient restClient;
+    private static final String MODELS_TOKEN_HEADER = "X-Models-Token";
 
-    public ModelosPredictivosService(@Qualifier("modelosRestClient") RestClient restClient) {
+    private final RestClient restClient;
+    private final String apiToken;
+
+    public ModelosPredictivosService(
+            @Qualifier("modelosRestClient") RestClient restClient,
+            @Value("${app.models.api-token:}") String apiToken) {
         this.restClient = restClient;
+        this.apiToken = apiToken;
     }
 
     public RiesgoRetrasoResponse predecirRiesgo(RiesgoRetrasoRequest request) {
@@ -35,9 +42,15 @@ public class ModelosPredictivosService {
     }
 
     private <T> T enviar(String path, Object request, Class<T> responseType) {
+        if (apiToken.isBlank()) {
+            throw new ResponseStatusException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "El servicio de modelos no está configurado.");
+        }
         try {
             T response = restClient.post()
                 .uri(path)
+                .header(MODELS_TOKEN_HEADER, apiToken)
                 .body(request)
                 .retrieve()
                 .body(responseType);
@@ -53,7 +66,10 @@ public class ModelosPredictivosService {
                 "El servicio de modelos no está disponible.",
                 exception);
         } catch (RestClientResponseException exception) {
-            HttpStatus status = exception.getStatusCode().is4xxClientError()
+            boolean rejectedRequest = exception.getStatusCode().is4xxClientError()
+                && exception.getStatusCode().value() != HttpStatus.UNAUTHORIZED.value()
+                && exception.getStatusCode().value() != HttpStatus.FORBIDDEN.value();
+            HttpStatus status = rejectedRequest
                 ? HttpStatus.BAD_REQUEST
                 : HttpStatus.BAD_GATEWAY;
             throw new ResponseStatusException(

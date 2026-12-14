@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import com.proaula.aula.exception.SharedStateUnavailableException;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AuthenticationRateLimitFilterTest {
@@ -71,5 +73,26 @@ class AuthenticationRateLimitFilterTest {
         assertThat(response.getStatus()).isEqualTo(302);
         assertThat(response.getRedirectedUrl())
                 .isEqualTo("/admin-login?error=datos-invalidos");
+    }
+
+    @Test
+    void rejectsAuthenticationTemporarilyWhenSharedRateLimitStateIsUnavailable() throws Exception {
+        AuthenticationRateLimiter unavailableLimiter = new AuthenticationRateLimiter() {
+            @Override
+            public boolean isRateLimited(String remoteAddress, String path) {
+                throw new SharedStateUnavailableException("Redis unavailable.");
+            }
+        };
+        AuthenticationRateLimitFilter filter = new AuthenticationRateLimitFilter(unavailableLimiter);
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/usuarios/login");
+        request.setRemoteAddr("192.0.2.13");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, (servletRequest, servletResponse) ->
+            ((MockHttpServletResponse) servletResponse).setStatus(204));
+
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(response.getHeader("Retry-After")).isEqualTo("10");
+        assertThat(response.getContentAsString()).contains("temporalmente no disponible");
     }
 }

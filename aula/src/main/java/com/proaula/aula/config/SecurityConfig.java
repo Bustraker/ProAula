@@ -33,17 +33,20 @@ public class SecurityConfig {
     private final OAuth2LoginSuccessHandler oauth2LoginSuccessHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final LegalConsentService legalConsentService;
+    private final AuthenticationRateLimiter authenticationRateLimiter;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           CustomOAuth2UserService customOAuth2UserService,
                           OAuth2LoginSuccessHandler oauth2LoginSuccessHandler,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
-                          LegalConsentService legalConsentService) {
+                          LegalConsentService legalConsentService,
+                          AuthenticationRateLimiter authenticationRateLimiter) {
         this.userDetailsService = userDetailsService;
         this.customOAuth2UserService = customOAuth2UserService;
         this.oauth2LoginSuccessHandler = oauth2LoginSuccessHandler;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.legalConsentService = legalConsentService;
+        this.authenticationRateLimiter = authenticationRateLimiter;
     }
 
     @Bean
@@ -86,7 +89,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/admin/**").access(adminAuthorization())
                 .requestMatchers("/api/favoritos/**").hasAnyRole("USER", "ADMIN")
                 .requestMatchers("/api/notificaciones/**").hasAnyRole("USER", "ADMIN")
-                .requestMatchers(HttpMethod.POST, "/api/modelos/retrasos/riesgo").permitAll()
                 .requestMatchers("/api/modelos/**").hasAnyRole("USER", "ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/llegadas/**").permitAll()
                 .requestMatchers("/api/llegadas/**").hasAnyRole("USER", "ADMIN")
@@ -134,7 +136,8 @@ public class SecurityConfig {
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(new OAuthConsentGateFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
             .addFilterAfter(new LegalConsentEnforcementFilter(legalConsentService), AuthorizationFilter.class)
-            .addFilterAfter(new AuthenticationRateLimitFilter(), JwtAuthenticationFilter.class)
+            .addFilterAfter(new AuthenticationRateLimitFilter(authenticationRateLimiter),
+                JwtAuthenticationFilter.class)
             .formLogin(form -> form
                 .loginPage("/inicio-de-sesion-mejorado")
                 .loginProcessingUrl("/login")

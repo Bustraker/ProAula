@@ -102,6 +102,15 @@ public class GlobalExceptionHandler {
             "Error de conexión con la base de datos", "error/500", model, request, response, Map.of());
     }
 
+    @ExceptionHandler(SharedStateUnavailableException.class)
+    public Object handleSharedStateUnavailable(SharedStateUnavailableException ex, Model model,
+                                               HttpServletRequest request, HttpServletResponse response) {
+        logger.error("Shared state unavailable: {}", ex.getMessage(), ex);
+        return respond(HttpStatus.SERVICE_UNAVAILABLE, "SHARED_STATE_UNAVAILABLE",
+            "El servicio temporal de la aplicación no está disponible. Inténtalo más tarde.",
+            "error/500", model, request, response, Map.of());
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public Object handleResponseStatusException(ResponseStatusException ex, Model model,
                                                 HttpServletRequest request, HttpServletResponse response) {

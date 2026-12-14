@@ -3,6 +3,7 @@ package com.proaula.aula.Service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -37,13 +38,15 @@ class ModelosPredictivosServiceTest {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
         service = new ModelosPredictivosService(
-            builder.baseUrl("http://models.test").build());
+            builder.baseUrl("http://models.test").build(),
+            "test-token");
     }
 
     @Test
     void enviaRiesgoRetrasoAlServicioYMapeaLaRespuesta() {
         server.expect(requestTo("http://models.test/v1/predictions/delay-risk"))
             .andExpect(method(HttpMethod.POST))
+            .andExpect(header("X-Models-Token", "test-token"))
             .andExpect(content().json("""
                 {
                   "ruta": "R-02",
@@ -160,5 +163,29 @@ class ModelosPredictivosServiceTest {
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("400 BAD_REQUEST");
         server.verify();
+    }
+
+    @Test
+    void trataUnTokenInternoRechazadoComoErrorDelServicioRemoto() {
+        server.expect(requestTo("http://models.test/v1/predictions/delay-risk"))
+            .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+        assertThatThrownBy(() -> service.predecirRiesgo(
+            new RiesgoRetrasoRequest("R-02", "Lunes", 17, 48.0, 72.0)))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("502 BAD_GATEWAY");
+        server.verify();
+    }
+
+    @Test
+    void noLlamaAlServicioCuandoFaltaElTokenInterno() {
+        ModelosPredictivosService serviceWithoutToken = new ModelosPredictivosService(
+            RestClient.builder().baseUrl("http://models.test").build(),
+            " ");
+
+        assertThatThrownBy(() -> serviceWithoutToken.predecirRiesgo(
+            new RiesgoRetrasoRequest("R-02", "Lunes", 17, 48.0, 72.0)))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("503 SERVICE_UNAVAILABLE");
     }
 }

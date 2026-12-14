@@ -4,22 +4,27 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.Map;
+
+import com.proaula.aula.exception.SharedStateUnavailableException;
 
 public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
+    private static final Logger logger = LoggerFactory.getLogger(AuthenticationRateLimitFilter.class);
 
-    private static final long WINDOW_NANOS = 60_000_000_000L;
-    private static final int MAX_ATTEMPTS = 10;
-    private static final int MAX_TRACKED_ADDRESSES = 10_000;
+    private final AuthenticationRateLimiter rateLimiter;
 
-    // This process-local limit uses the socket peer address, not client-controlled forwarding headers.
-    private final Map<String, AttemptWindow> attemptsByAddress = new HashMap<>();
+    public AuthenticationRateLimitFilter() {
+        this(new AuthenticationRateLimiter());
+    }
+
+    public AuthenticationRateLimitFilter(AuthenticationRateLimiter rateLimiter) {
+        this.rateLimiter = rateLimiter;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -40,7 +45,20 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
             return;
         }
 
-        if (isRateLimited(request.getRemoteAddr(), path)) {
+        boolean rateLimited;
+        try {
+            rateLimited = rateLimiter.isRateLimited(request.getRemoteAddr(), path);
+        } catch (SharedStateUnavailableException ex) {
+            logger.error("Shared authentication rate-limit state is unavailable.", ex);
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            response.setHeader("Retry-After", "10");
+            response.setContentType("application/json");
+            response.setCharacterEncoding("UTF-8");
+            response.getWriter().write("{\"error\":\"Autenticación temporalmente no disponible.\"}");
+            return;
+        }
+
+        if (rateLimited) {
             response.setHeader("Retry-After", "60");
             if (isFormRequest(path)) {
                 String destination = path.startsWith("/admin/")
@@ -102,47 +120,4 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         return true;
     }
 
-    private synchronized boolean isRateLimited(String remoteAddress, String path) {
-        long now = System.nanoTime();
-        String key = remoteAddress + "|" + rateLimitCategory(path);
-        AttemptWindow current = attemptsByAddress.get(key);
-        if (current == null || now - current.startedAtNanos() >= WINDOW_NANOS) {
-            if (current == null && attemptsByAddress.size() >= MAX_TRACKED_ADDRESSES) {
-                removeExpiredWindows(now);
-                if (attemptsByAddress.size() >= MAX_TRACKED_ADDRESSES) {
-                    return true;
-                }
-            }
-            attemptsByAddress.put(key, new AttemptWindow(now, 1));
-            return false;
-        }
-        if (current.attempts() >= MAX_ATTEMPTS) {
-            return true;
-        }
-        attemptsByAddress.put(key,
-                new AttemptWindow(current.startedAtNanos(), current.attempts() + 1));
-        return false;
-    }
-
-    private String rateLimitCategory(String path) {
-        if ("/login".equals(path) || "/api/usuarios/login".equals(path)) {
-            return "user-login";
-        }
-        if ("/admin/login".equals(path) || "/admin/verificar-codigo".equals(path)) {
-            return "admin-login";
-        }
-        return "registration";
-    }
-
-    private void removeExpiredWindows(long now) {
-        Iterator<AttemptWindow> iterator = attemptsByAddress.values().iterator();
-        while (iterator.hasNext()) {
-            if (now - iterator.next().startedAtNanos() >= WINDOW_NANOS) {
-                iterator.remove();
-            }
-        }
-    }
-
-    private record AttemptWindow(long startedAtNanos, int attempts) {
-    }
 }

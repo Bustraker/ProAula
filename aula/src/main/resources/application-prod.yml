@@ -1,4 +1,7 @@
 spring:
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
   flyway:
     enabled: false
     locations: classpath:db/migration/mysql
@@ -21,6 +24,8 @@ management:
   health:
     mail:
       enabled: false
+    redis:
+      enabled: ${REDIS_ENABLED:false}
 server:
   forward-headers-strategy: native
   servlet:
@@ -30,6 +35,13 @@ server:
 jwt:
   secret: ${JWT_SECRET}
 app:
+  synthetic-data:
+    enabled: false
+  models:
+    base-url: ${MODELS_API_BASE_URL:http://localhost:8000}
+    api-token: ${MODELS_API_TOKEN:}
+  shared-state:
+    redis-enabled: ${REDIS_ENABLED:false}
   admin:
     approver-email: ${ADMIN_APPROVER_EMAIL:}
   public-base-url: ${RENDER_EXTERNAL_URL:${APP_PUBLIC_BASE_URL:https://proaula.onrender.com}}

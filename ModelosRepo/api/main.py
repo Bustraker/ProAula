@@ -1,8 +1,10 @@
 """API HTTP interna para los modelos y recomendaciones de ProAula."""
 
+import hmac
+import os
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from proaula_models.delay_risk import get_delay_risk_model
@@ -83,12 +85,31 @@ app = FastAPI(
 )
 
 
+def require_models_token(
+    x_models_token: Annotated[str | None, Header(alias="X-Models-Token")] = None,
+) -> None:
+    expected_token = os.getenv("MODELS_API_TOKEN")
+    if not expected_token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="El servicio de modelos no está configurado.",
+        )
+    if x_models_token is None or not hmac.compare_digest(
+        x_models_token.encode("utf-8"),
+        expected_token.encode("utf-8"),
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="No autorizado.",
+        )
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/v1/models/delay-risk/metrics")
+@app.get("/v1/models/delay-risk/metrics", dependencies=[Depends(require_models_token)])
 def delay_risk_metrics() -> dict[str, object]:
     model = get_delay_risk_model()
     return {
@@ -98,12 +119,12 @@ def delay_risk_metrics() -> dict[str, object]:
     }
 
 
-@app.post("/v1/predictions/delay-risk")
+@app.post("/v1/predictions/delay-risk", dependencies=[Depends(require_models_token)])
 def predict_delay_risk(request: DelayRiskRequest) -> dict[str, object]:
     return get_delay_risk_model().predict(request.model_dump(by_alias=False))
 
 
-@app.post("/v1/recommendations/routes")
+@app.post("/v1/recommendations/routes", dependencies=[Depends(require_models_token)])
 def recommend_routes(request: RouteRecommendationRequest) -> dict[str, object]:
     try:
         return recommend_route(
@@ -114,7 +135,7 @@ def recommend_routes(request: RouteRecommendationRequest) -> dict[str, object]:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
 
-@app.post("/v1/recommendations/destinations")
+@app.post("/v1/recommendations/destinations", dependencies=[Depends(require_models_token)])
 def recommend_destinations(request: DestinationSuggestionRequest) -> dict[str, object]:
     try:
         suggestions = suggest_destinations(

@@ -10,13 +10,17 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.ApplicationArguments;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Arrays;
 import java.util.stream.Collectors;
 
 @Service
@@ -30,6 +34,8 @@ public class DataSeederService implements CommandLineRunner {
     private final AdminCodeService adminCodeService;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioService usuarioService;
+    private final Environment environment;
+    private final ProductionMaintenanceLedgerService migrationLedger;
 
     @Value("${app.bootstrap-admin.enabled:false}")
     private boolean bootstrapAdminEnabled;
@@ -51,18 +57,34 @@ public class DataSeederService implements CommandLineRunner {
                              BarrioService barrioService,
                              AdminCodeService adminCodeService,
                              UsuarioRepository usuarioRepository,
-                             UsuarioService usuarioService) {
+                             UsuarioService usuarioService,
+                             Environment environment,
+                             ProductionMaintenanceLedgerService migrationLedger) {
         this.barrioRepository = barrioRepository;
         this.busRepository = busRepository;
         this.barrioService = barrioService;
         this.adminCodeService = adminCodeService;
         this.usuarioRepository = usuarioRepository;
         this.usuarioService = usuarioService;
+        this.environment = environment;
+        this.migrationLedger = migrationLedger;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
+        boolean production = environment.acceptsProfiles(Profiles.of("prod"));
+        boolean maintenanceCommand = Arrays.asList(args).contains("--apply-production-maintenance");
+        if (production && maintenanceCommand) {
+            runProductionDataMaintenanceOnce();
+            bootstrapAdminIfConfigured();
+            return;
+        }
+        if (production) {
+            bootstrapAdminIfConfigured();
+            return;
+        }
+
         adminCodeService.migrateLegacyAdminCodes();
         seedBarrios();
         int conductoresAnonimizados = busRepository.anonimizarConductores();
@@ -74,6 +96,25 @@ public class DataSeederService implements CommandLineRunner {
             log.info("Se anonimizaron los nombres de {} cuentas de conductor.", usuariosConductoresAnonimizados);
         }
         bootstrapAdminIfConfigured();
+    }
+
+    private void runProductionDataMaintenanceOnce() {
+        String migrationId = "production-data-maintenance-v1";
+        if (migrationLedger.isApplied(migrationId)) {
+            return;
+        }
+
+        adminCodeService.migrateLegacyAdminCodes();
+        seedBarrios();
+        int conductoresAnonimizados = busRepository.anonimizarConductores();
+        if (conductoresAnonimizados > 0) {
+            log.info("Se anonimizaron los datos de conductor de {} buses.", conductoresAnonimizados);
+        }
+        int usuariosConductoresAnonimizados = usuarioRepository.anonimizarUsuariosConductores();
+        if (usuariosConductoresAnonimizados > 0) {
+            log.info("Se anonimizaron los nombres de {} cuentas de conductor.", usuariosConductoresAnonimizados);
+        }
+        migrationLedger.markApplied(migrationId);
     }
 
     private void seedBarrios() {

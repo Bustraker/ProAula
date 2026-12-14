@@ -2,6 +2,8 @@ src/main/resources/application.properties
 target
 .git
 .github
+/.env
+/.env.*
 .vscode
 cookiejar.txt
 headers.txt
