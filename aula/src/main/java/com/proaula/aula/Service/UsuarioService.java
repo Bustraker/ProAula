@@ -117,8 +117,22 @@ public class UsuarioService {
         return user;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<Usuario> getAllUsuarios() {
-        return usuarioRepository.findAll();
+        return usuarioRepository.findAllWithRoles();
+    }
+
+    /** Returns up to {@code limit} most recently created user accounts without loading the full table. */
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public List<Usuario> getRecentUsuarios(int limit) {
+        int safeLimit = Math.max(1, limit);
+        return usuarioRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(
+                0,
+                safeLimit,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("id"))
+            )
+        ).getContent();
     }
 
     public Usuario getUsuarioById(Long id) {
@@ -200,6 +214,16 @@ public class UsuarioService {
         usuario.setPassword(passwordEncoder.encode(newPassword));
         usuario.setPasswordSetupRequired(false);
         return usuarioRepository.save(usuario);
+    }
+
+    /** Updates user details and optionally rotates the password in one atomic transaction. */
+    @Transactional
+    public Usuario updateUsuarioWithOptionalPassword(Long id, Usuario usuarioDetails, String newPassword) {
+        Usuario updated = updateUsuario(id, usuarioDetails);
+        if (newPassword != null && !newPassword.trim().isEmpty()) {
+            updated = changePassword(id, newPassword);
+        }
+        return updated;
     }
 
     public boolean existsByUsername(String username) {
