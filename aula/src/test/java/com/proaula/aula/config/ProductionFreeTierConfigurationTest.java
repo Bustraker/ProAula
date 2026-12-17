@@ -14,18 +14,39 @@ import org.springframework.context.annotation.Import;
 class ProductionFreeTierConfigurationTest {
 
     @Test
-    void productionDefaultsDoNotRequireRedisOrTheModelsApi() {
+    void productionKeepsRedisOptionalAndHasNoInsecureModelsApiDefault() {
         new ApplicationContextRunner()
             .withInitializer(new ConfigDataApplicationContextInitializer())
-            .withPropertyValues("spring.profiles.active=prod")
+            .withPropertyValues("spring.profiles.active=prod", "MODELS_API_BASE_URL=")
             .run(context -> {
                 assertThat(context.getEnvironment().getProperty(
                     "app.shared-state.redis-enabled", Boolean.class)).isFalse();
                 assertThat(context.getEnvironment().getProperty(
                     "management.health.redis.enabled", Boolean.class)).isFalse();
                 assertThat(context.getEnvironment().getProperty("app.models.base-url"))
-                    .isEqualTo("http://localhost:8000");
+                    .isEmpty();
                 assertThat(context.getEnvironment().getProperty("app.models.api-token")).isEmpty();
+            });
+    }
+
+    @Test
+    void productionEnablesTemplateCachingCompressionGracefulShutdownAndHikariPoolTuning() {
+        new ApplicationContextRunner()
+            .withInitializer(new ConfigDataApplicationContextInitializer())
+            .withPropertyValues("spring.profiles.active=prod")
+            .run(context -> {
+                var env = context.getEnvironment();
+                assertThat(env.getProperty("spring.thymeleaf.cache", Boolean.class)).isTrue();
+                assertThat(env.getProperty("server.compression.enabled", Boolean.class)).isTrue();
+                assertThat(env.getProperty("server.shutdown")).isEqualTo("graceful");
+                assertThat(env.getProperty("spring.lifecycle.timeout-per-shutdown-phase"))
+                    .isEqualTo("20s");
+                assertThat(env.getProperty("spring.web.resources.cache.cachecontrol.max-age"))
+                    .isEqualTo("7d");
+                assertThat(env.getProperty("spring.datasource.hikari.max-lifetime", Long.class))
+                    .isEqualTo(540000L);
+                assertThat(env.getProperty("spring.datasource.hikari.keepalive-time", Long.class))
+                    .isEqualTo(120000L);
             });
     }
 
