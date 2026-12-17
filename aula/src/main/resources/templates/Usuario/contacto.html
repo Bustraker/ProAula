@@ -1,59 +1,213 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#071421">
-    <meta name="description" content="Ponte en contacto con el equipo de Bustraker.">
+    <meta name="theme-color" content="#082b50">
+    <meta name="description" content="Ponte en contacto con el equipo de Bustraker en Cartagena.">
     <title>Contacto - Bustraker</title>
-    <link rel="stylesheet" th:href="@{/css/style_contacto_usuario.css}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style_common.css}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
+    <link rel="stylesheet" th:href="@{/css/user-portal-unified.css(v='portal-unified-20261206-2')}">
+    <link rel="stylesheet" th:href="@{/css/contacto-scene.css(v='contacto-unified-20261206-2')}">
 </head>
-<body class="contact-user-page" data-accessibility-scope="user">
+<body class="contact-user-page bustraker-portal" data-accessibility-scope="user">
     <th:block th:replace="~{Usuario/fragments/user-navigation :: header('contact')}"></th:block>
 
-    <main class="member-contact-main">
-        <nav class="contact-breadcrumb" aria-label="Ruta de navegación">
-            <a th:href="@{/dashboard}">Inicio</a>
+    <header class="bt-hero-band">
+        <section class="bt-hero-grid" aria-labelledby="contactTitle">
+            <div class="bt-hero-copy">
+                <p class="bt-eyebrow">
+                    <span class="bt-live-dot" aria-hidden="true"></span>
+                    <span>CANAL DE ATENCIÓN · CARTAGENA</span>
+                </p>
+                <h1 class="bt-hero-title" id="contactTitle" aria-label="Tu experiencia también nos guía">
+                    Tu experiencia,<br><em>también nos guía.</em>
+                </h1>
+                <p class="bt-hero-lead">
+                    Comparte tus dudas, sugerencias o novedades sobre las rutas y unidades de la ciudad para que el equipo Bustraker pueda darte seguimiento directo.
+                </p>
+                <div class="bt-hero-actions">
+                    <a href="#contactoFormPanel" class="bt-btn bt-btn--primary">
+                        Escribir mensaje <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                    </a>
+                    <a sec:authorize="isAuthenticated()" th:href="@{/incidentes/nuevo}" class="bt-btn bt-btn--quiet">
+                        Reportar incidente <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    </a>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/viajar_public}" class="bt-btn bt-btn--quiet">
+                        Planear viaje <i class="fas fa-location-arrow" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <p class="bt-hero-caption">
+                    <i class="fas fa-comments" aria-hidden="true"></i>
+                    <span>Canal directo autenticado · Respuesta al correo registrado</span>
+                </p>
+            </div>
+
+            <div class="bt-hero-stage-wrap" aria-label="Animación de enlace satelital y mensajería Bustraker">
+                <div class="bt-hero-stage con-hero-stage" id="contactHeroStage" data-contact-topic="ruta">
+                    <div class="bt-stage-hud" aria-hidden="true">
+                        <span class="bt-hud-pill">
+                            <span class="bt-hud-pill__dot"></span>
+                            <span id="contactSceneHudLabel">Enlace · Consulta sobre ruta o parada</span>
+                        </span>
+                        <span class="bt-hud-pill bt-hud-pill--soft">
+                            <i class="fas fa-tower-broadcast" aria-hidden="true"></i> En línea
+                        </span>
+                    </div>
+
+                    <svg class="con-scene-svg" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice" role="img"
+                         aria-label="Centro de enlace comunicando usuarios con la central de despacho Bustraker">
+                        <defs>
+                            <linearGradient id="conSky" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#031124"/>
+                                <stop offset="0.55" stop-color="#09305c"/>
+                                <stop offset="1" stop-color="#145691"/>
+                            </linearGradient>
+                            <radialGradient id="conHubGlow" cx="0.5" cy="0.5" r="0.5">
+                                <stop offset="0" stop-color="#7fdbff" stop-opacity="0.34"/>
+                                <stop offset="1" stop-color="#7fdbff" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+                        <rect width="640" height="340" fill="url(#conSky)"/>
+
+                        <g stroke="#7fdbff" stroke-opacity="0.065" stroke-width="1">
+                            <path d="M0 85H640M0 170H640M0 255H640"/>
+                            <path d="M160 0V340M320 0V340M480 0V340"/>
+                        </g>
+
+                        <!-- Nodo central de despacho y ondas -->
+                        <circle cx="320" cy="168" r="118" fill="url(#conHubGlow)"/>
+                        <circle class="con-wave-ring" cx="320" cy="168" r="38" fill="none" stroke="#7fdbff" stroke-width="1.5"/>
+                        <circle class="con-wave-ring con-wave-ring--2" cx="320" cy="168" r="38" fill="none" stroke="#2d8cf0" stroke-width="1.5"/>
+                        <circle class="con-wave-ring con-wave-ring--3" cx="320" cy="168" r="38" fill="none" stroke="#7fdbff" stroke-width="1.2"/>
+
+                        <!-- Órbitas inclinadas -->
+                        <g class="con-orbit-ring">
+                            <ellipse cx="320" cy="168" rx="146" ry="52" fill="none" stroke="#7fdbff" stroke-opacity="0.34" stroke-width="1.4" transform="rotate(-18 320 168)"/>
+                            <circle cx="458" cy="144" r="6" fill="#7fdbff"/>
+                        </g>
+                        <g class="con-orbit-ring--rev">
+                            <ellipse cx="320" cy="168" rx="162" ry="44" fill="none" stroke="#4fb3f6" stroke-opacity="0.28" stroke-width="1.2" transform="rotate(20 320 168)"/>
+                            <circle cx="176" cy="128" r="5" fill="#9be4ff"/>
+                        </g>
+
+                        <!-- Paquete de mensaje viajando al centro -->
+                        <g transform="translate(320 168)">
+                            <g class="con-envelope-packet">
+                                <rect x="-18" y="-12" width="36" height="24" rx="5" fill="#1a73e8" stroke="#bae8ff" stroke-width="1.5"/>
+                                <path d="M-16 -10 L0 3 L16 -10" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                            </g>
+                        </g>
+
+                        <!-- Estación central -->
+                        <circle cx="320" cy="168" r="28" fill="#0b3b6a" stroke="#8ad6ff" stroke-width="2"/>
+                        <rect x="307" y="159" width="26" height="18" rx="4" fill="#2d8cf0"/>
+                        <path d="M309 161 L320 170 L331 161" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+
+                        <!-- Ecualizador de señal -->
+                        <g transform="translate(46 232)">
+                            <rect x="0" y="0" width="152" height="58" rx="11" fill="#061b34" fill-opacity="0.86" stroke="#7fdbff" stroke-opacity="0.26"/>
+                            <text id="contactSvgTopicLabel" x="12" y="19" fill="#9ce4ff" font-family="DM Sans, sans-serif" font-size="9.5" font-weight="800" letter-spacing="1">CANAL · RUTAS</text>
+                            <g transform="translate(14 27)">
+                                <rect class="con-eq-bar" x="0" y="7" width="6" height="13" rx="2" fill="#2d8cf0"/>
+                                <rect class="con-eq-bar" x="10" y="3" width="6" height="17" rx="2" fill="#63c2f8"/>
+                                <rect class="con-eq-bar" x="20" y="0" width="6" height="20" rx="2" fill="#7fdbff"/>
+                                <rect class="con-eq-bar" x="30" y="5" width="6" height="15" rx="2" fill="#2d8cf0"/>
+                                <rect class="con-eq-bar" x="40" y="8" width="6" height="12" rx="2" fill="#63c2f8"/>
+                            </g>
+                            <text x="72" y="42" fill="#eaf5ff" font-family="DM Sans, sans-serif" font-size="10.5" font-weight="700">Escucha</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="bt-stage-dock">
+                    <span><strong>Tema rápido</strong> · Enfoca tu mensaje</span>
+                    <div class="bt-stage-dock-pills" role="group" aria-label="Seleccionar tema orientativo del mensaje">
+                        <button type="button" class="bt-dock-chip is-active" data-contact-topic="ruta" aria-pressed="true">Rutas</button>
+                        <button type="button" class="bt-dock-chip" data-contact-topic="servicio" aria-pressed="false">Servicio</button>
+                        <button type="button" class="bt-dock-chip" data-contact-topic="cuenta" aria-pressed="false">Cuenta</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </header>
+
+    <nav class="bt-subnav" aria-label="Ruta de navegación">
+        <div class="bt-breadcrumbs">
+            <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}">Inicio</a>
+            <a sec:authorize="!isAuthenticated()" th:href="@{/index_3_public}">Inicio</a>
             <span aria-hidden="true">/</span>
             <span aria-current="page">Contacto</span>
-        </nav>
+        </div>
+        <div class="bt-subnav-meta">
+            <span class="bt-subnav-note">
+                <i class="fas fa-envelope-open-text" aria-hidden="true"></i>
+                <span>Atención al usuario Bustraker</span>
+            </span>
+            <a sec:authorize="isAuthenticated()" class="bt-subnav-shortcut" th:href="@{/historial}">
+                <i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Mi historial
+            </a>
+            <a sec:authorize="!isAuthenticated()" class="bt-subnav-shortcut" th:href="@{/rutas}">
+                <i class="fas fa-route" aria-hidden="true"></i> Ver rutas
+            </a>
+        </div>
+    </nav>
 
-        <section class="member-contact-layout" aria-labelledby="contactTitle">
-            <aside class="contact-intro">
-                <p class="contact-eyebrow"><span class="contact-live-mark" aria-hidden="true"></span> CANAL DE ATENCIÓN</p>
-                <h1 id="contactTitle">Tu experiencia<br><em>también nos guía.</em></h1>
-                <p class="contact-lead">Cuéntanos qué necesitas. Comparte el contexto para que podamos entender mejor tu consulta.</p>
+    <main class="bt-main">
+        <div class="con-layout">
+            <aside class="con-guidance-col">
+                <section class="bt-card bt-card--rail con-progress-card" aria-label="Progreso del mensaje">
+                    <div class="con-progress-head">
+                        <strong>Avance de tu mensaje</strong>
+                        <span id="contactCompletenessBadge" class="con-progress-badge">0/5 campos</span>
+                    </div>
+                    <div class="con-progress-track">
+                        <div id="contactCompletenessFill" class="con-progress-fill"></div>
+                    </div>
+                    <p class="con-progress-note">Completa los datos básicos para enviar tu consulta sin contratiempos.</p>
+                </section>
 
-                <div class="contact-signal-art" aria-hidden="true">
-                    <span class="signal-art-grid"></span>
-                    <span class="signal-art-track signal-art-track--one"></span>
-                    <span class="signal-art-track signal-art-track--two"></span>
-                    <span class="signal-art-ping signal-art-ping--one"></span>
-                    <span class="signal-art-ping signal-art-ping--two"></span>
-                    <span class="signal-art-ping signal-art-ping--three"></span>
-                    <span class="signal-art-core"><i class="fas fa-comment-dots"></i></span>
-                    <span class="signal-art-caption">ESCUCHAMOS<br>EL RECORRIDO</span>
-                </div>
-
-                <div class="contact-guidance">
-                    <span class="guidance-index" aria-hidden="true">01</span>
-                    <span><strong>Da un poco de contexto</strong><small>Si aplica, menciona la ruta, el bus o el lugar relacionado.</small></span>
-                </div>
-                <div class="contact-guidance">
-                    <span class="guidance-index guidance-index--mint" aria-hidden="true">02</span>
-                    <span><strong>Comparte solo lo necesario</strong><small>No incluyas contraseñas ni información financiera.</small></span>
-                </div>
+                <section class="bt-card con-guidance-card">
+                    <p class="bt-kicker" style="margin-bottom:6px;"><i class="fas fa-compass" aria-hidden="true"></i> RECOMENDACIONES</p>
+                    <h2 style="margin:0 0 6px;font-family:var(--bt-font-display);font-size:19px;font-weight:800;color:var(--bt-ink);">Cómo detallar tu mensaje</h2>
+                    <div class="con-guidance-list">
+                        <div class="contact-guidance">
+                            <span class="guidance-index" aria-hidden="true">01</span>
+                            <span>
+                                <strong>Da un poco de contexto</strong>
+                                <small>Si aplica, menciona la ruta, la placa del bus o el barrio relacionado.</small>
+                            </span>
+                        </div>
+                        <div class="contact-guidance">
+                            <span class="guidance-index guidance-index--sky" aria-hidden="true">02</span>
+                            <span>
+                                <strong>Comparte solo lo necesario</strong>
+                                <small>No incluyas contraseñas ni información financiera en el texto.</small>
+                            </span>
+                        </div>
+                        <div class="contact-guidance">
+                            <span class="guidance-index" aria-hidden="true">03</span>
+                            <span>
+                                <strong>Verifica tus datos de retorno</strong>
+                                <small>Usaremos tu correo y teléfono para responderte con claridad.</small>
+                            </span>
+                        </div>
+                    </div>
+                </section>
             </aside>
 
-            <div class="contact-form-panel">
+            <section id="contactoFormPanel" class="bt-card bt-card--left-rail con-form-card">
                 <div class="contact-panel-heading">
-                    <span class="contact-panel-label"><i class="fas fa-paper-plane" aria-hidden="true"></i> NUEVO MENSAJE</span>
+                    <span class="bt-kicker"><i class="fas fa-paper-plane" aria-hidden="true"></i> NUEVO MENSAJE</span>
                     <h2>¿Cómo podemos ayudarte?</h2>
                     <p>Completa tus datos y déjanos los detalles de tu consulta.</p>
                 </div>
@@ -62,6 +216,17 @@
                     <span class="feedback-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
                     <span th:text="${mensaje}">Tu mensaje fue recibido.</span>
                 </div>
+                <div th:if="${error}" class="contact-feedback contact-feedback--error" role="alert" aria-live="assertive">
+                    <span class="feedback-icon" aria-hidden="true"><i class="fas fa-circle-exclamation"></i></span>
+                    <span th:text="${error}">No se pudo procesar tu mensaje.</span>
+                </div>
+
+                <div class="con-topic-guide" aria-live="polite">
+                    <span id="contactTopicGuideLabel">Tema activo: consulta sobre trazado, parada u horario.</span>
+                    <button type="button" class="con-topic-insert-btn" id="contactInsertTemplateBtn">
+                        <i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Insertar guía en el mensaje
+                    </button>
+                </div>
 
                 <form th:action="@{/contacto_usuario}" method="post" th:object="${contactoMensaje}" class="member-contact-form">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
@@ -69,27 +234,27 @@
                     <div class="contact-fields">
                         <div class="contact-field">
                             <label for="contacto-nombre"><i class="fas fa-user" aria-hidden="true"></i> Nombres</label>
-                            <input type="text" id="contacto-nombre" th:field="*{nombre}" placeholder="Tus nombres" autocomplete="given-name" required>
+                            <input type="text" id="contacto-nombre" th:field="*{nombre}" class="bt-input" placeholder="Tus nombres" autocomplete="given-name" required>
                             <div th:if="${#fields.hasErrors('nombre')}" class="field-error" th:errors="*{nombre}"></div>
                         </div>
                         <div class="contact-field">
                             <label for="contacto-apellido"><i class="fas fa-user-tag" aria-hidden="true"></i> Apellidos</label>
-                            <input type="text" id="contacto-apellido" th:field="*{apellido}" placeholder="Tus apellidos" autocomplete="family-name" required>
+                            <input type="text" id="contacto-apellido" th:field="*{apellido}" class="bt-input" placeholder="Tus apellidos" autocomplete="family-name" required>
                             <div th:if="${#fields.hasErrors('apellido')}" class="field-error" th:errors="*{apellido}"></div>
                         </div>
                         <div class="contact-field">
                             <label for="contacto-email"><i class="fas fa-envelope" aria-hidden="true"></i> Correo electrónico</label>
-                            <input type="email" id="contacto-email" th:field="*{email}" placeholder="nombre@correo.com" autocomplete="email" required>
+                            <input type="email" id="contacto-email" th:field="*{email}" class="bt-input" placeholder="nombre@correo.com" autocomplete="email" required>
                             <div th:if="${#fields.hasErrors('email')}" class="field-error" th:errors="*{email}"></div>
                         </div>
                         <div class="contact-field">
                             <label for="contacto-telefono"><i class="fas fa-phone" aria-hidden="true"></i> Teléfono</label>
-                            <input type="tel" id="contacto-telefono" th:field="*{telefono}" placeholder="Tu número de contacto" autocomplete="tel" required>
+                            <input type="tel" id="contacto-telefono" th:field="*{telefono}" class="bt-input" placeholder="Tu número de contacto" autocomplete="tel" required>
                             <div th:if="${#fields.hasErrors('telefono')}" class="field-error" th:errors="*{telefono}"></div>
                         </div>
                         <div class="contact-field contact-field--message">
                             <label for="contacto-mensaje"><i class="fas fa-message" aria-hidden="true"></i> Mensaje</label>
-                            <textarea id="contacto-mensaje" th:field="*{mensaje}" rows="5" placeholder="Escribe aquí los detalles de tu consulta..." required></textarea>
+                            <textarea id="contacto-mensaje" th:field="*{mensaje}" rows="5" class="bt-textarea" placeholder="Escribe aquí los detalles de tu consulta..." required></textarea>
                             <div th:if="${#fields.hasErrors('mensaje')}" class="field-error" th:errors="*{mensaje}"></div>
                         </div>
                     </div>
@@ -101,14 +266,30 @@
                         </button>
                     </div>
                 </form>
-            </div>
-        </section>
+            </section>
+        </div>
     </main>
 
-    <footer class="contact-footer">
-        <a th:href="@{/dashboard}"><img th:src="@{/images/bustraker-logo-full.png}" alt=""> Bustraker</a>
-        <span>Contacto · Bustraker</span>
+    <footer class="bt-footer">
+        <div class="bt-footer-inner">
+            <a sec:authorize="isAuthenticated()" class="bt-footer-brand" th:href="@{/dashboard}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Atención Ciudadana</span>
+            </a>
+            <a sec:authorize="!isAuthenticated()" class="bt-footer-brand" th:href="@{/index_3_public}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Atención Ciudadana</span>
+            </a>
+            <span class="bt-footer-copy">Escuchamos tu experiencia para mejorar la movilidad de Cartagena.</span>
+            <div class="bt-footer-links">
+                <a class="bt-footer-link" th:href="@{/rutas}"><i class="fas fa-route" aria-hidden="true"></i> Rutas</a>
+                <a sec:authorize="isAuthenticated()" class="bt-footer-link" th:href="@{/dashboard}"><i class="fas fa-house" aria-hidden="true"></i> Panel principal</a>
+                <a sec:authorize="!isAuthenticated()" class="bt-footer-link" th:href="@{/index_3_public}"><i class="fas fa-house" aria-hidden="true"></i> Inicio</a>
+            </div>
+        </div>
     </footer>
+
     <script th:src="@{/js/accessibility.js}" defer></script>
+    <script th:src="@{/js/contacto-usuario.js(v='contacto-unified-20261206-2')}" defer></script>
 </body>
 </html>

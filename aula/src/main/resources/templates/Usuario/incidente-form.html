@@ -2,151 +2,374 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0b2947">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#082b50">
     <title th:text="${reportandoAccidente ? 'Reportar accidente - Bustraker' : 'Reportar incidente - Bustraker'}">Reportar incidente - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" th:href="@{/css/style_common.css}">
-    <link rel="stylesheet" th:href="@{/css/incidentes.css}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="stylesheet" th:href="@{/css/logout.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
+    <link rel="stylesheet" th:href="@{/css/user-portal-unified.css(v='portal-unified-20261206-2')}">
+    <link rel="stylesheet" th:href="@{/css/incidente-scene.css(v='incidente-unified-20261206-2')}">
+    <link rel="stylesheet" th:href="@{/css/incidentes.css(v='incident-card-20261216-1')}">
 </head>
-<body class="incident-page" data-accessibility-scope="user">
-<th:block th:replace="~{Usuario/fragments/user-navigation :: header('incident')}"></th:block>
+<body class="incident-page bustraker-portal" data-accessibility-scope="user">
+    <th:block th:replace="~{Usuario/fragments/user-navigation :: header('incident')}"></th:block>
 
-<main class="incident-shell">
-    <section class="incident-heading" aria-labelledby="incident-title">
-        <div>
-            <p class="incident-eyebrow">OPERACIÓN · CARTAGENA</p>
-            <h1 id="incident-title" th:text="${reportandoAccidente ? 'Reportar un accidente' : 'Reportar un incidente'}">Reportar un incidente</h1>
-            <p class="incident-intro">Ayúdanos a mantener informada a la comunidad. Describe lo ocurrido para que administración pueda revisarlo.</p>
-        </div>
-        <span class="incident-access">
-            <span class="incident-access-dot" aria-hidden="true"></span>
-            Reporte ciudadano
-        </span>
-    </section>
-
-    <div th:if="${success}" class="incident-alert incident-alert--success" role="status" aria-live="polite">
-        <span class="incident-alert-icon" aria-hidden="true">✓</span>
-        <p th:text="${success}">Incidente registrado correctamente.</p>
-    </div>
-    <div th:if="${error}" class="incident-alert incident-alert--error" role="alert" aria-live="assertive">
-        <span class="incident-alert-icon" aria-hidden="true">!</span>
-        <p th:text="${error}">No se pudo registrar el incidente.</p>
-    </div>
-
-    <div class="incident-layout">
-        <section class="incident-card" aria-labelledby="form-title">
-            <div class="incident-card-heading">
-                <span class="incident-card-icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">
-                        <path d="M12 3.5 21 20H3l9-16.5Z"></path>
-                        <path d="M12 9v4.5m0 3h.01"></path>
-                    </svg>
-                </span>
-                <div>
-                    <p class="incident-card-kicker">FORMULARIO</p>
-                    <h2 id="form-title">Cuéntanos qué pasó</h2>
+    <header class="bt-hero-band">
+        <section class="bt-hero-grid" aria-labelledby="incident-title">
+            <div class="bt-hero-copy">
+                <p class="bt-eyebrow">
+                    <span class="bt-live-dot" aria-hidden="true"></span>
+                    <span>CENTRO DE REPORTES · CARTAGENA</span>
+                </p>
+                <h1 class="bt-hero-title" id="incident-title">
+                    <span th:text="${reportandoAccidente ? 'Reportar un accidente,' : 'Reportar un incidente,'}">Reportar un incidente,</span><br>
+                    <em>alerta en tiempo real.</em>
+                </h1>
+                <p class="bt-hero-lead">
+                    Ayúdanos a mantener informada a toda la comunidad Bustraker. Selecciona la categoría, vincula la ruta afectada y describe lo sucedido para activar la revisión operativa.
+                </p>
+                <div class="bt-hero-actions">
+                    <a href="#incidentForm" class="bt-btn bt-btn--primary">
+                        Completar reporte <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                    </a>
+                    <a th:href="@{/rutas}" class="bt-btn bt-btn--quiet">
+                        Consultar rutas <i class="fas fa-route" aria-hidden="true"></i>
+                    </a>
                 </div>
+                <p class="bt-hero-caption">
+                    <i class="fas fa-shield-halved" aria-hidden="true"></i>
+                    <span>Sesión verificada · Envío directo al tablero de atención</span>
+                </p>
             </div>
 
-            <form th:action="@{/incidentes}" th:object="${incidenteForm}" method="post"
-                  class="incident-form" id="incidentForm">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-
-                <div class="incident-field">
-                    <label for="tipo">Tipo de reporte <span aria-hidden="true">*</span></label>
-                    <select id="tipo" th:field="*{tipo}" required
-                            th:attr="aria-invalid=${#fields.hasErrors('tipo')},
-                                     aria-describedby=${#fields.hasErrors('tipo') ? 'tipo-error' : null}">
-                        <option value="">Selecciona un tipo</option>
-                        <option th:each="tipo : ${tiposIncidente}" th:value="${tipo}"
-                                th:text="${tipo.etiqueta}">Retraso</option>
-                    </select>
-                    <p class="incident-field-error" id="tipo-error" th:if="${#fields.hasErrors('tipo')}"
-                       th:errors="*{tipo}">Selecciona el tipo de incidente.</p>
-                </div>
-
-                <div class="incident-field">
-                    <label for="rutaId">Ruta afectada <span aria-hidden="true">*</span></label>
-                    <select id="rutaId" th:field="*{rutaId}" required
-                            th:attr="aria-invalid=${#fields.hasErrors('rutaId')},
-                                     aria-describedby=${#fields.hasErrors('rutaId') ? 'ruta-error' : (#lists.isEmpty(rutas) ? 'ruta-ayuda' : null)}">
-                        <option value="">Selecciona una ruta</option>
-                        <option th:each="ruta : ${rutas}" th:value="${ruta.id}"
-                                th:text="${ruta.nombre + (ruta.origen != null && ruta.destino != null ? ' (' + ruta.origen + ' - ' + ruta.destino + ')' : '')}">
-                            Ruta Centro
-                        </option>
-                    </select>
-                    <p class="incident-field-error" id="ruta-error" th:if="${#fields.hasErrors('rutaId')}"
-                       th:errors="*{rutaId}">Selecciona la ruta afectada.</p>
-                    <p class="incident-help" id="ruta-ayuda" th:if="${#lists.isEmpty(rutas)}">
-                        No hay rutas disponibles para reportar. Inténtalo más tarde.
-                    </p>
-                </div>
-
-                <div class="incident-field">
-                    <div class="incident-label-row">
-                        <label for="descripcion">Descripción <span aria-hidden="true">*</span></label>
-                        <span class="incident-required-note">Obligatorio</span>
+            <div class="bt-hero-stage-wrap" aria-label="Radar telemétrico de incidentes y alertas urbanas">
+                <div class="bt-hero-stage inc-hero-stage" id="incidentTelemetryStage" data-incident-type="RETRASO">
+                    <div class="bt-stage-hud" aria-hidden="true">
+                        <span class="bt-hud-pill">
+                            <span class="bt-hud-pill__dot"></span>
+                            <span id="incidentHudLabel">Telemetría · Demora en frecuencia</span>
+                        </span>
+                        <span class="bt-hud-pill bt-hud-pill--soft">
+                            <i class="fas fa-satellite-dish" aria-hidden="true"></i> Canal activo
+                        </span>
                     </div>
-                    <textarea id="descripcion" th:field="*{descripcion}" rows="5" maxlength="2000"
-                              placeholder="Ej.: retraso en el recorrido a la altura de..." required
-                              th:attr="aria-invalid=${#fields.hasErrors('descripcion')},
-                                       aria-describedby=${#fields.hasErrors('descripcion') ? 'descripcion-error descripcion-ayuda descripcion-contador' : 'descripcion-ayuda descripcion-contador'}"></textarea>
-                    <p class="incident-field-error" id="descripcion-error"
-                       th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}">
-                        Escribe una descripción del incidente.
-                    </p>
-                    <div class="incident-textarea-meta">
-                        <p class="incident-help" id="descripcion-ayuda">Incluye una ubicación o referencia que ayude a identificar el problema.</p>
-                        <span class="incident-counter" id="descripcion-contador">0 / 2000</span>
+
+                    <svg class="inc-scene-svg" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice" role="img"
+                         aria-label="Radar azul de monitoreo conectando un bus con el centro de control Bustraker">
+                        <defs>
+                            <linearGradient id="incSky" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#031124"/>
+                                <stop offset="0.55" stop-color="#082d57"/>
+                                <stop offset="1" stop-color="#114b84"/>
+                            </linearGradient>
+                            <radialGradient id="incRadarGlow" cx="0.5" cy="0.5" r="0.5">
+                                <stop offset="0" stop-color="#7fdbff" stop-opacity="0.32"/>
+                                <stop offset="1" stop-color="#7fdbff" stop-opacity="0"/>
+                            </radialGradient>
+                            <linearGradient id="incSweepGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#7fdbff" stop-opacity="0.45"/>
+                                <stop offset="1" stop-color="#2d8cf0" stop-opacity="0"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="640" height="340" fill="url(#incSky)"/>
+
+                        <!-- Retícula táctica azul -->
+                        <g stroke="#7fdbff" stroke-opacity="0.07" stroke-width="1">
+                            <path d="M0 68H640M0 136H640M0 204H640M0 272H640"/>
+                            <path d="M106 0V340M212 0V340M318 0V340M424 0V340M530 0V340"/>
+                        </g>
+
+                        <!-- Radar de Control Operativo (Derecha) -->
+                        <circle cx="486" cy="154" r="108" fill="url(#incRadarGlow)"/>
+                        <g fill="none" stroke="#7fdbff" stroke-opacity="0.24" stroke-width="1.2">
+                            <circle cx="486" cy="154" r="96"/>
+                            <circle cx="486" cy="154" r="66"/>
+                            <circle cx="486" cy="154" r="34"/>
+                        </g>
+                        <g class="inc-radar-sweep">
+                            <path d="M486 154 L574 114 A96 96 0 0 1 564 210 Z" fill="url(#incSweepGrad)"/>
+                            <line x1="486" y1="154" x2="574" y2="114" stroke="#7fdbff" stroke-width="2"/>
+                        </g>
+                        <circle cx="486" cy="154" r="14" fill="#0b3c6c" stroke="#7fdbff" stroke-width="2"/>
+                        <circle cx="486" cy="154" r="5" fill="#eaf7ff"/>
+
+                        <!-- Línea base bus -> radar -->
+                        <path d="M242 214 C 318 192, 396 178, 486 154"
+                              fill="none" stroke="#7fdbff" stroke-width="2" stroke-dasharray="6 6" stroke-opacity="0.72"/>
+                        <circle class="inc-packet-dot" cx="242" cy="214" r="5" fill="#9ce6ff"/>
+
+                        <!-- Capas visuales contextuales según tipo de reporte -->
+                        <g class="inc-mode-layer inc-mode-delay">
+                            <circle cx="298" cy="238" r="18" fill="#082e57" stroke="#7fdbff" stroke-width="1.6"/>
+                            <path d="M298 228 V238 L305 243" fill="none" stroke="#9ce6ff" stroke-width="2.2" stroke-linecap="round"/>
+                            <circle cx="348" cy="252" r="5" fill="#7fdbff" opacity="0.65"/>
+                            <circle cx="372" cy="252" r="5" fill="#7fdbff" opacity="0.45"/>
+                        </g>
+                        <g class="inc-mode-layer inc-mode-fault">
+                            <rect x="242" y="198" width="96" height="24" rx="12" fill="#082e57" stroke="#7fdbff" stroke-width="1.4"/>
+                            <text x="290" y="214" text-anchor="middle" fill="#eaf7ff" font-family="DM Sans, sans-serif" font-size="10" font-weight="800">FALLA UNIDAD</text>
+                        </g>
+                        <g class="inc-mode-layer inc-mode-detour">
+                            <path class="inc-detour-arc" d="M236 264 C 282 204, 384 204, 434 264" fill="none" stroke="#7fdbff" stroke-width="3" stroke-linecap="round"/>
+                            <rect x="318" y="250" width="34" height="14" rx="4" fill="#1a73e8" stroke="#bae8ff" stroke-width="1.3"/>
+                            <text x="335" y="260" text-anchor="middle" fill="#ffffff" font-family="DM Sans, sans-serif" font-size="8.5" font-weight="800">DESVÍO</text>
+                        </g>
+                        <g class="inc-mode-layer inc-mode-accident">
+                            <circle cx="220" cy="228" r="34" fill="none" stroke="#9ce6ff" stroke-width="2" stroke-dasharray="6 5"/>
+                            <rect x="246" y="188" width="112" height="24" rx="12" fill="#0d4e94" stroke="#bae8ff" stroke-width="1.5"/>
+                            <text x="302" y="204" text-anchor="middle" fill="#ffffff" font-family="DM Sans, sans-serif" font-size="10" font-weight="800">PRIORIDAD ALTA</text>
+                        </g>
+                        <g class="inc-mode-layer inc-mode-other">
+                            <rect x="248" y="198" width="108" height="24" rx="12" fill="#082e57" stroke="#7fdbff" stroke-width="1.4"/>
+                            <text x="302" y="214" text-anchor="middle" fill="#d9efff" font-family="DM Sans, sans-serif" font-size="10" font-weight="800">NOVEDAD EN VÍA</text>
+                        </g>
+
+                        <!-- Avenida costera y unidad reportada -->
+                        <path d="M0 264 H640" stroke="#2d8cf0" stroke-width="3" stroke-opacity="0.5"/>
+                        <rect x="0" y="266" width="640" height="74" fill="#05172c"/>
+                        <path d="M0 302 H640" stroke="#7fdbff" stroke-opacity="0.32" stroke-width="2" stroke-dasharray="18 14"/>
+
+                        <!-- Balizas de alerta animadas sobre la unidad -->
+                        <g transform="translate(178 214)">
+                            <circle class="inc-beacon-wave" cx="42" cy="14" r="24" fill="none" stroke="#7fdbff" stroke-width="2"/>
+                            <circle class="inc-beacon-wave inc-beacon-wave--delay" cx="42" cy="14" r="24" fill="none" stroke="#2d8cf0" stroke-width="2"/>
+                            <circle class="inc-beacon-core" cx="42" cy="14" r="7" fill="#7fdbff"/>
+                        </g>
+
+                        <!-- Bus en escena -->
+                        <g transform="translate(106 232)">
+                            <rect x="0" y="0" width="126" height="40" rx="10" fill="#1b74d1" stroke="#9ce4ff" stroke-width="1.5"/>
+                            <rect x="0" y="22" width="126" height="7" fill="#7fdbff" opacity="0.8"/>
+                            <rect x="10" y="7" width="22" height="12" rx="3" fill="#06192f"/>
+                            <rect x="36" y="7" width="22" height="12" rx="3" fill="#06192f"/>
+                            <rect x="62" y="7" width="22" height="12" rx="3" fill="#06192f"/>
+                            <path d="M88 7 H112 L118 19 H88 Z" fill="#06192f"/>
+                            <circle cx="28" cy="40" r="8" fill="#0d1724" stroke="#bcecff" stroke-width="2.2"/>
+                            <circle cx="96" cy="40" r="8" fill="#0d1724" stroke="#bcecff" stroke-width="2.2"/>
+                        </g>
+
+                        <!-- Barras de señal en tarjeta inferior izquierda -->
+                        <g transform="translate(36 86)">
+                            <rect x="0" y="0" width="160" height="72" rx="12" fill="#061b34" fill-opacity="0.85" stroke="#7fdbff" stroke-opacity="0.28"/>
+                            <text x="14" y="22" fill="#9ce4ff" font-family="DM Sans, sans-serif" font-size="10" font-weight="700" letter-spacing="1">TELEMETRÍA EN VIVO</text>
+                            <g transform="translate(14 34)">
+                                <rect class="inc-signal-bar" x="0" y="10" width="8" height="14" rx="2" fill="#2d8cf0"/>
+                                <rect class="inc-signal-bar" x="13" y="4" width="8" height="20" rx="2" fill="#5bbcf5"/>
+                                <rect class="inc-signal-bar" x="26" y="0" width="8" height="24" rx="2" fill="#7fdbff"/>
+                                <rect class="inc-signal-bar" x="39" y="7" width="8" height="17" rx="2" fill="#2d8cf0"/>
+                            </g>
+                            <text x="72" y="54" fill="#d9eeff" font-family="DM Sans, sans-serif" font-size="11" font-weight="700">Red activa</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="bt-stage-dock">
+                    <span><strong>Radar sincronizado</strong> · <span id="incidentDockStatus">Elige la categoría debajo para visualizar el evento</span></span>
+                    <a href="#incidentForm" class="bt-dock-chip">
+                        <i class="fas fa-pen" aria-hidden="true"></i> Ir al reporte
+                    </a>
+                </div>
+            </div>
+        </section>
+    </header>
+
+    <nav class="bt-subnav" aria-label="Ruta de navegación">
+        <div class="bt-breadcrumbs">
+            <a th:href="@{/dashboard}">Panel principal</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" th:text="${reportandoAccidente ? 'Reportar accidente' : 'Reportar incidente'}">Reportar incidente</span>
+        </div>
+        <div class="bt-subnav-meta">
+            <span class="bt-subnav-note">
+                <i class="fas fa-circle-info" aria-hidden="true"></i>
+                <span>Reporte colaborativo en Cartagena</span>
+            </span>
+            <a class="bt-subnav-shortcut" th:href="@{/viajar}">
+                <i class="fas fa-map-location-dot" aria-hidden="true"></i> Ver mapa de rutas
+            </a>
+        </div>
+    </nav>
+
+    <main class="bt-main">
+        <div th:if="${success}" class="incident-alert incident-alert--success" role="status" aria-live="polite">
+            <span class="incident-alert-icon" aria-hidden="true"><i class="fas fa-check"></i></span>
+            <p th:text="${success}">Incidente registrado correctamente.</p>
+        </div>
+        <div th:if="${error}" class="incident-alert incident-alert--error" role="alert" aria-live="assertive">
+            <span class="incident-alert-icon" aria-hidden="true"><i class="fas fa-exclamation"></i></span>
+            <p th:text="${error}">No se pudo registrar el incidente.</p>
+        </div>
+
+        <div class="inc-layout incident-layout">
+            <section class="bt-card bt-card--left-rail inc-form-card incident-card" aria-labelledby="form-title">
+                <div class="inc-card-heading">
+                    <span class="inc-card-icon" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></span>
+                    <div>
+                        <p class="bt-kicker" style="margin-bottom:4px;">FORMULARIO DE REPORTE</p>
+                        <h2 id="form-title">Cuéntanos qué pasó</h2>
+                        <p>Completa los campos para enviar la novedad con trazabilidad exacta de ruta.</p>
                     </div>
                 </div>
 
-                <div class="incident-form-footer">
-                    <p class="incident-required-hint"><span aria-hidden="true">*</span> Campos obligatorios</p>
-                    <button type="submit" class="incident-submit" id="incidentSubmit"
-                            th:disabled="${#lists.isEmpty(rutas)}" aria-busy="false">
-                        <span class="incident-submit-spinner" aria-hidden="true"></span>
-                        <span class="incident-submit-label">Enviar reporte</span>
-                        <svg class="incident-submit-arrow" aria-hidden="true" viewBox="0 0 20 20" focusable="false">
-                            <path d="M4 10h11m-4-4 4 4-4 4"></path>
-                        </svg>
+                <!-- Atajos visuales sincronizados con el selector -->
+                <div class="inc-quick-types" role="group" aria-label="Categorías rápidas de incidente">
+                    <button th:each="tipoOpt : ${tiposIncidente}"
+                            type="button"
+                            class="inc-type-chip"
+                            th:attr="data-incident-chip-type=${tipoOpt}"
+                            th:text="${tipoOpt.etiqueta}">
+                        Retraso
                     </button>
                 </div>
-            </form>
-        </section>
 
-        <aside class="incident-guidance" aria-labelledby="guidance-title">
-            <div class="incident-guidance-heading">
-                <span class="incident-guidance-mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" focusable="false">
-                        <path d="M12 3.5 20 7v5.2c0 4.2-3.1 7.1-8 8.8-4.9-1.7-8-4.6-8-8.8V7l8-3.5Z"></path>
-                        <path d="m8.5 12 2.2 2.2 4.8-4.8"></path>
-                    </svg>
-                </span>
-                <h2 id="guidance-title">Un buen reporte ayuda</h2>
-            </div>
-            <p class="incident-guidance-intro">Con unos pocos detalles podemos entender mejor la situación:</p>
-            <ul class="incident-tips">
-                <li><span aria-hidden="true">01</span> Elige el tipo de incidente más cercano.</li>
-                <li><span aria-hidden="true">02</span> Selecciona la ruta donde ocurrió.</li>
-                <li><span aria-hidden="true">03</span> Describe qué pasó y una referencia del lugar.</li>
-            </ul>
-            <div class="incident-process-note">
-                <span class="incident-process-dot" aria-hidden="true"></span>
-                <p>Al enviarlo, el reporte queda <strong>pendiente de revisión</strong> por administración.</p>
-            </div>
-        </aside>
-    </div>
+                <form th:action="@{/incidentes}" th:object="${incidenteForm}" method="post" class="incident-form" id="incidentForm">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
 
-    <p class="incident-footer-note">Bustraker · Información colaborativa para moverte mejor por Cartagena</p>
-</main>
-<script defer th:src="@{/js/incidente-form.js}"></script>
+                    <div class="incident-field">
+                        <label for="tipo"><i class="fas fa-tag" aria-hidden="true"></i> Tipo de reporte <span aria-hidden="true">*</span></label>
+                        <select id="tipo" th:field="*{tipo}" class="bt-select" required
+                                th:attr="aria-invalid=${#fields.hasErrors('tipo')},
+                                         aria-describedby=${#fields.hasErrors('tipo') ? 'tipo-error' : null}">
+                            <option value="" disabled>Selecciona una opción</option>
+                            <option th:each="tipo : ${tiposIncidente}" th:value="${tipo}" th:text="${tipo.etiqueta}">Retraso</option>
+                        </select>
+                        <p class="incident-field-error" id="tipo-error" th:if="${#fields.hasErrors('tipo')}" th:errors="*{tipo}">
+                            Selecciona el tipo de incidente.
+                        </p>
+                    </div>
+
+                    <div class="incident-field">
+                        <label for="rutaId"><i class="fas fa-route" aria-hidden="true"></i> Ruta afectada <span aria-hidden="true">*</span></label>
+                        <select id="rutaId" th:field="*{rutaId}" class="bt-select" required
+                                th:attr="aria-invalid=${#fields.hasErrors('rutaId')},
+                                         aria-describedby=${#fields.hasErrors('rutaId') ? 'ruta-error' : (#lists.isEmpty(rutas) ? 'ruta-ayuda' : null)}">
+                            <option value="" disabled>Selecciona una ruta</option>
+                            <option th:each="ruta : ${rutas}" th:value="${ruta.id}"
+                                    th:text="${ruta.nombre + (ruta.origen != null && ruta.destino != null ? ' (' + ruta.origen + ' - ' + ruta.destino + ')' : '')}">
+                                Ruta
+                            </option>
+                        </select>
+                        <p class="incident-field-error" id="ruta-error" th:if="${#fields.hasErrors('rutaId')}" th:errors="*{rutaId}">
+                            Selecciona la ruta afectada.
+                        </p>
+                        <p class="incident-help" id="ruta-ayuda" th:if="${#lists.isEmpty(rutas)}">
+                            No hay rutas registradas todavía. Pide al administrador agregar una ruta antes de reportar.
+                        </p>
+                    </div>
+
+                    <div class="incident-field">
+                        <div class="incident-label-row">
+                            <label for="descripcion"><i class="fas fa-align-left" aria-hidden="true"></i> Descripción <span aria-hidden="true">*</span></label>
+                            <span class="incident-required-note">Obligatorio</span>
+                        </div>
+                        <textarea id="descripcion" th:field="*{descripcion}" rows="5" maxlength="2000" required class="bt-textarea"
+                                  placeholder="Indica qué ocurrió, el lugar aproximado, el barrio o cualquier detalle útil..."
+                                  th:attr="aria-invalid=${#fields.hasErrors('descripcion')},
+                                           aria-describedby=${#fields.hasErrors('descripcion') ? 'descripcion-error descripcion-ayuda descripcion-contador' : 'descripcion-ayuda descripcion-contador'}"></textarea>
+                        <p class="incident-field-error" id="descripcion-error" th:if="${#fields.hasErrors('descripcion')}" th:errors="*{descripcion}">
+                            Escribe una descripción del incidente.
+                        </p>
+                        <div class="incident-textarea-meta">
+                            <p class="incident-help" id="descripcion-ayuda">Incluye una ubicación o referencia que ayude a identificar el problema.</p>
+                            <span class="incident-counter" id="descripcion-contador">0 / 2000</span>
+                        </div>
+                    </div>
+
+                    <div class="incident-form-footer">
+                        <p class="incident-required-hint"><span aria-hidden="true">*</span> Campos obligatorios</p>
+                        <button type="submit" class="incident-submit" id="incidentSubmit"
+                                th:disabled="${#lists.isEmpty(rutas)}" aria-busy="false">
+                            <span class="incident-submit-label">Enviar reporte</span>
+                            <i class="fas fa-paper-plane" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <aside class="inc-aside" aria-labelledby="guidance-title">
+                <section class="bt-card bt-card--rail inc-preview-card" aria-label="Resumen previo al envío">
+                    <p class="bt-kicker" style="color:#7fdbff;margin-bottom:6px;"><i class="fas fa-signal" aria-hidden="true"></i> PAQUETE DE REPORTE</p>
+                    <h3>Vista previa operativa</h3>
+                    <div class="inc-preview-rows">
+                        <div class="inc-preview-row">
+                            <small>Tipo</small>
+                            <strong id="incidentPreviewType">Por seleccionar</strong>
+                        </div>
+                        <div class="inc-preview-row">
+                            <small>Ruta</small>
+                            <strong id="incidentPreviewRoute">Por seleccionar</strong>
+                        </div>
+                        <div class="inc-preview-row">
+                            <small>Detalle</small>
+                            <strong id="incidentPreviewLength">Pendiente de redacción</strong>
+                        </div>
+                    </div>
+                    <div class="inc-process-note">
+                        <span class="inc-process-dot" aria-hidden="true"></span>
+                        <span>El equipo administrativo revisa cada reporte registrado.</span>
+                    </div>
+                </section>
+
+                <section class="bt-card inc-guidance-card">
+                    <div class="inc-guidance-head">
+                        <span class="inc-guidance-badge" aria-hidden="true"><i class="fas fa-lightbulb"></i></span>
+                        <div>
+                            <p class="bt-kicker" style="margin-bottom:3px;">BUENAS PRÁCTICAS</p>
+                            <h2 id="guidance-title">Un buen reporte ayuda</h2>
+                        </div>
+                    </div>
+                    <p class="inc-guidance-intro">Con unos pocos detalles claros podemos responder más rápido:</p>
+                    <ul class="inc-tips-list">
+                        <li>
+                            <span class="inc-tip-num" aria-hidden="true">01</span>
+                            <div>
+                                <strong>Parada o punto cercano</strong>
+                                <span>Menciona intersección, estación o barrio donde notaste el suceso.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="inc-tip-num" aria-hidden="true">02</span>
+                            <div>
+                                <strong>Sentido del recorrido</strong>
+                                <span>Indica si el bus iba hacia el centro o en retorno hacia los barrios.</span>
+                            </div>
+                        </li>
+                        <li>
+                            <span class="inc-tip-num" aria-hidden="true">03</span>
+                            <div>
+                                <strong>Contexto breve y claro</strong>
+                                <span>Incluye hora aproximada, congestión, desvío o falla observada.</span>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="bt-footer">
+        <div class="bt-footer-inner">
+            <a class="bt-footer-brand" th:href="@{/dashboard}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Reportes Ciudadanos</span>
+            </a>
+            <span class="bt-footer-copy">Información colaborativa para moverte mejor por Cartagena.</span>
+            <div class="bt-footer-links">
+                <a class="bt-footer-link" th:href="@{/rutas}"><i class="fas fa-route" aria-hidden="true"></i> Rutas</a>
+                <a class="bt-footer-link" th:href="@{/dashboard}"><i class="fas fa-house" aria-hidden="true"></i> Panel principal</a>
+            </div>
+        </div>
+    </footer>
+
+    <script defer th:src="@{/js/incidente-form.js(v='incidente-unified-20261206-2')}"></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

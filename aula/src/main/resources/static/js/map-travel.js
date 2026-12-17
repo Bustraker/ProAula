@@ -22,6 +22,7 @@
     var M = global.BustrakerMap;
     var METROS_POR_MINUTO_A_PIE = 80;
     var MAX_PUNTOS_OSRM = 40;
+    var COLORES_TRAMOS = ['#35d1d5', '#a78bfa', '#fb923c'];
     var COLORES_BUS = {
         azul: '#2563eb', rojo: '#dc2626', verde: '#16a34a', amarillo: '#eab308', blanco: '#f1f5f9',
         negro: '#111827', gris: '#6b7280', naranja: '#f97316', morado: '#7c3aed', rosado: '#ec4899',
@@ -129,7 +130,7 @@
             solicitudesRiesgoActivas: 0,
             solicitudIncidentesRuta: 0,
             controlador: null,
-            trayecto: null, barriosTrayecto: [],
+            trayecto: null, geometriasTramos: [], barriosTrayecto: [],
             ubicacion: null, seguimiento: null,
             gpsError: '',
             reportandoLlegadas: null,
@@ -436,6 +437,7 @@
         /* ===================== DATOS ===================== */
         async function cargarDatos() {
             mostrarEsqueleto();
+            M.mostrarCargando('Preparando el mapa y las rutas…');
             try {
                 var resultados = await Promise.all([
                     M.fetchJSON(M.url('/api/barrios/todos'), 20000),
@@ -453,6 +455,8 @@
                 console.error('Error cargando datos de viaje:', error);
                 M.mostrarAviso('No se pudieron cargar las rutas. Revisa tu conexión e intenta de nuevo.', 'error', 8000);
                 pintarErrorCarga();
+            } finally {
+                M.ocultarCargando();
             }
         }
 
@@ -1360,16 +1364,34 @@
 
         function buscarTramos(origenN, destinoN) {
             var MAX_TRAMOS = estado.rutas.length, MAX_ESTADOS = 10000;
+            var continuacionesPorBarrio = new Map();
+            estado.rutas.forEach(function (ruta) {
+                var rutaId = String(ruta.id);
+                ruta.sentidos.forEach(function (sentido) {
+                    for (var i = 0; i < sentido.barriosN.length - 1; i++) {
+                        var barrioN = sentido.barriosN[i];
+                        var set = continuacionesPorBarrio.get(barrioN);
+                        if (!set) {
+                            set = new Set();
+                            continuacionesPorBarrio.set(barrioN, set);
+                        }
+                        set.add(rutaId);
+                    }
+                });
+            });
+
             var pendientes = [{ ubicacion: origenN, tramos: [], rutasUsadas: [], visitados: [origenN] }];
+            var cursor = 0;
             var resultados = [], itinerariosVistos = new Set(), estadosVistos = new Set(), procesados = 0;
 
-            while (pendientes.length && procesados < MAX_ESTADOS) {
-                var estadoBusqueda = pendientes.shift();
+            while (cursor < pendientes.length && procesados < MAX_ESTADOS) {
+                var estadoBusqueda = pendientes[cursor++];
                 procesados++;
                 if (estadoBusqueda.tramos.length >= MAX_TRAMOS) continue;
 
                 estado.rutas.forEach(function (ruta) {
-                    if (estadoBusqueda.rutasUsadas.indexOf(String(ruta.id)) >= 0) return;
+                    var rutaId = String(ruta.id);
+                    if (estadoBusqueda.rutasUsadas.indexOf(rutaId) >= 0) return;
                     ruta.sentidos.forEach(function (sentido) {
                         var indicesInicio = [];
                         sentido.barriosN.forEach(function (barrioN, indice) {
@@ -1391,17 +1413,16 @@
                                     continue;
                                 }
                                 if (tramos.length >= MAX_TRAMOS) continue;
-                                var hayContinuacion = estado.rutas.some(function (otraRuta) {
-                                    return String(otraRuta.id) !== String(ruta.id)
-                                        && estadoBusqueda.rutasUsadas.indexOf(String(otraRuta.id)) < 0
-                                        && otraRuta.sentidos.some(function (otroSentido) {
-                                            return otroSentido.barriosN.some(function (barrioN, indice) {
-                                                return barrioN === siguiente && indice < otroSentido.barriosN.length - 1;
-                                            });
-                                        });
+                                var candidatos = continuacionesPorBarrio.get(siguiente);
+                                if (!candidatos) continue;
+                                var hayContinuacion = false;
+                                candidatos.forEach(function (candId) {
+                                    if (!hayContinuacion && candId !== rutaId && estadoBusqueda.rutasUsadas.indexOf(candId) < 0) {
+                                        hayContinuacion = true;
+                                    }
                                 });
                                 if (!hayContinuacion) continue;
-                                var nuevosUsados = estadoBusqueda.rutasUsadas.concat(String(ruta.id));
+                                var nuevosUsados = estadoBusqueda.rutasUsadas.concat(rutaId);
                                 var claveEstado = nuevosUsados.join(',') + ':' + siguiente + ':'
                                     + tramos.map(function (tramo) {
                                         return [tramo.ruta.id, tramo.sentido, tramo.indiceInicio, tramo.indiceFin].join(':');
@@ -1452,7 +1473,30 @@
         /* ===================== RESULTADOS ===================== */
         function mostrarEsqueleto() {
             vaciar(el.resultados);
-            for (var i = 0; i < 2; i++) el.resultados.appendChild(h('div', 'esqueleto'));
+            var fragmento = document.createDocumentFragment();
+
+            var encabezado = h('div', 'esqueleto-estado');
+            encabezado.setAttribute('role', 'status');
+            encabezado.setAttribute('aria-live', 'polite');
+            var aro = h('span', 'bt-inline-spinner');
+            aro.setAttribute('aria-hidden', 'true');
+            var texto = h('div', 'esqueleto-estado__texto');
+            texto.appendChild(h('strong', null, 'Cargando rutas y barrios de Cartagena…'));
+            texto.appendChild(h('span', null, 'Preparamos el mapa y el catálogo para comparar recorridos.'));
+            encabezado.append(aro, texto);
+            fragmento.appendChild(encabezado);
+
+            for (var i = 0; i < 2; i++) {
+                var card = h('div', 'esqueleto');
+                card.setAttribute('aria-hidden', 'true');
+                var cab = h('div', 'esqueleto__cabecera');
+                cab.append(h('span', 'esqueleto__pill'), h('span', 'esqueleto__pill esqueleto__pill--corta'));
+                var tit = h('span', 'esqueleto__linea esqueleto__linea--titulo');
+                var sub = h('span', 'esqueleto__linea esqueleto__linea--sub');
+                card.append(cab, tit, sub);
+                fragmento.appendChild(card);
+            }
+            el.resultados.appendChild(fragmento);
         }
 
         function estadoVacio(iconoClase, titulo, texto) {
@@ -1517,7 +1561,8 @@
             el.resumenBusqueda.textContent = resumen;
             mostrarEstadoPlanificador(estado.tramos.length + (estado.tramos.length === 1
                 ? ' opción de viaje.' : ' opciones de viaje.'), 'ok');
-            el.resultados.appendChild(h('p', 'resultados__resumen',
+            var fragmentoResultados = document.createDocumentFragment();
+            fragmentoResultados.appendChild(h('p', 'resultados__resumen',
                 estado.tramos.length + (estado.tramos.length === 1
                     ? ' opción de viaje' : ' opciones de viaje')));
             var metodologia = h('details', 'resultados__metodologia');
@@ -1527,10 +1572,11 @@
                 'resultados__riesgo-nota',
                 'Hasta 3 opciones: primero las directas; se ordenan con la distancia disponible y las paradas. El tiempo no incluye espera ni tráfico.'
             ));
-            el.resultados.appendChild(metodologia);
+            fragmentoResultados.appendChild(metodologia);
             estado.tramos.forEach(function (tramo, indice) {
-                el.resultados.appendChild(crearTarjetaTramo(tramo, indice));
+                fragmentoResultados.appendChild(crearTarjetaTramo(tramo, indice));
             });
+            el.resultados.appendChild(fragmentoResultados);
         }
         function crearTarjetaTramo(tramo, indice) {
             var activa = estado.activo === tramo;
@@ -1575,12 +1621,14 @@
                 tarjeta.appendChild(meta);
             }
 
-            var indicadorRiesgo = h('output', 'tramo__riesgo');
-            indicadorRiesgo.setAttribute('aria-live', 'polite');
-            indicadorRiesgo.setAttribute('aria-label', 'Estimación generada por un modelo predictivo del riesgo de retraso mayor a diez minutos');
-            tarjeta.appendChild(indicadorRiesgo);
-            mostrarRiesgoRetraso(tramo, indicadorRiesgo);
-            solicitarRiesgoRetraso(tramo);
+            if (privado) {
+                var indicadorRiesgo = h('output', 'tramo__riesgo');
+                indicadorRiesgo.setAttribute('aria-live', 'polite');
+                indicadorRiesgo.setAttribute('aria-label', 'Estimación generada por un modelo predictivo del riesgo de retraso mayor a diez minutos');
+                tarjeta.appendChild(indicadorRiesgo);
+                mostrarRiesgoRetraso(tramo, indicadorRiesgo);
+                solicitarRiesgoRetraso(tramo);
+            }
             return tarjeta;
         }
 
@@ -1640,7 +1688,9 @@
                 indicador.title = 'El servicio de predicciones no respondió. No se muestra un valor de reemplazo.';
             } else {
                 indicador.className = 'tramo__riesgo tramo__riesgo--cargando';
-                indicador.textContent = 'Calculando predicción…';
+                var spinnerRiesgo = h('span', 'bt-inline-spinner bt-inline-spinner--sm');
+                spinnerRiesgo.setAttribute('aria-hidden', 'true');
+                indicador.replaceChildren(spinnerRiesgo, document.createTextNode(' Calculando estimación de retraso…'));
             }
             tramo.indicadorRiesgo = indicador;
         }
@@ -1792,6 +1842,7 @@
         }
 
         function seleccionarTramo(tramo) {
+            detenerSimulacion();
             detenerCompartirLlegadas();
             limpiarTemporizadorLlegadas();
             limpiarRuta();
@@ -1810,7 +1861,15 @@
 
         async function dibujarTramo(tramo) {
             var items = construirItems(tramo);
+            var segmentos = tramo.tramos.map(function (parte, indice) {
+                var puntos = construirItemsDeTramo(parte);
+                puntos.forEach(function (punto) {
+                    punto.rutaNombre = nombreRutaEnSentido(parte.ruta);
+                });
+                return { indice: indice, puntos: puntos, tramo: parte };
+            });
             estado.items = items;
+            estado.geometriasTramos = [];
             pintarDetalle(tramo);
             if (items.some(function (item) { return item.coordenadaEstimada; })) {
                 M.mostrarAviso(
@@ -1821,9 +1880,21 @@
             }
 
             if (items.length < 2) {
+                actualizarDisponibilidadSimulador(false, 'Simulación no disponible: faltan puntos del recorrido.');
                 pintarStats({ sinCoordenadas: true });
                 estado.resumenEstimado = null;
                 M.mostrarAviso('Esta ruta no tiene coordenadas suficientes para trazar el recorrido.', 'warn');
+                return;
+            }
+            if (segmentos.some(function (segmento) { return segmento.puntos.length < 2; })) {
+                actualizarDisponibilidadSimulador(false, 'Simulación no disponible: faltan coordenadas de un tramo.');
+                pintarStats({ sinCoordenadas: true });
+                estado.resumenEstimado = null;
+                M.mostrarAviso(
+                    'Faltan coordenadas para dibujar por separado todos los tramos de bus. Las paradas siguen disponibles en la lista.',
+                    'warn',
+                    7000
+                );
                 return;
             }
 
@@ -1840,6 +1911,9 @@
                     capas.paradas.addLayer(it.marcador);
                 }
             });
+            tramo.puntosTransbordo.forEach(function (punto) {
+                punto.rutaPeatonalPendiente = punto.ubicacionesConocidas && !punto.mismoPunto;
+            });
             dibujarCaminatasTransbordo(tramo);
             if (!el.mostrarParadas.checked) mapa.removeLayer(capas.paradas);
 
@@ -1855,28 +1929,115 @@
             estado.controlador = controlador;
             M.mostrarCargando('Calculando ruta por calles…');
             try {
-                var resultado = await M.obtenerRutaOSRM(muestrear(items, MAX_PUNTOS_OSRM), controlador.signal);
+                var rutasBusPromise = Promise.all(segmentos.map(function (segmento) {
+                    return M.obtenerRutaOSRM(
+                        muestrear(segmento.puntos, MAX_PUNTOS_OSRM),
+                        controlador.signal
+                    );
+                }));
+                var rutasPeatonalesPromise = Promise.all(tramo.puntosTransbordo.map(function (punto) {
+                    if (!punto.ubicacionesConocidas || punto.mismoPunto) return Promise.resolve(null);
+                    return M.obtenerRutaPeatonalOSRM(punto.bajar, punto.subir, controlador.signal)
+                        .catch(function (error) {
+                            if (controlador.signal.aborted) throw error;
+                            punto.rutaPeatonalError = true;
+                            punto.rutaPeatonalPendiente = false;
+                            console.warn('No se pudo calcular la ruta peatonal del transbordo:', error);
+                            return null;
+                        });
+                }));
+                var resultados = await Promise.all([rutasBusPromise, rutasPeatonalesPromise]);
                 if (solicitud !== estado.solicitud) return;
-                var c = M.crearCapasRuta(resultado.geometry);
-                capas.base = c.base.addTo(mapa);
-                capas.linea = c.linea.addTo(mapa);
-                dibujarFlujo(resultado.geometry);
+                var rutasBus = resultados[0];
+                var rutasPeatonales = resultados[1];
+                estado.geometriasTramos = rutasBus.map(function (resultado) { return resultado.geometry; });
+                tramo.puntosTransbordo.forEach(function (punto, indice) {
+                    var rutaPeatonal = rutasPeatonales[indice];
+                    punto.rutaPeatonal = rutaPeatonal || null;
+                    punto.rutaPeatonalPendiente = false;
+                    if (rutaPeatonal) {
+                        punto.rutaPeatonalError = false;
+                        punto.caminataLarga = rutaPeatonal.distanciaKm >= 0.5;
+                    }
+                });
+
+                capas.base = L.layerGroup();
+                capas.linea = L.featureGroup();
+                rutasBus.forEach(function (resultado, indice) {
+                    var color = COLORES_TRAMOS[indice % COLORES_TRAMOS.length];
+                    var capasRuta = M.crearCapasRuta(resultado.geometry, color);
+                    capas.base.addLayer(capasRuta.base);
+                    capas.linea.addLayer(capasRuta.linea);
+                });
+                capas.base.addTo(mapa);
+                capas.linea.addTo(mapa);
+                dibujarFlujo(rutasBus);
                 dibujarCaminatasTransbordo(tramo);
-                establecerTrayecto(resultado.geometry);
+                establecerTrayecto({
+                    type: 'MultiLineString',
+                    coordinates: rutasBus.map(function (resultado) { return resultado.geometry.coordinates; })
+                        .reduce(function (todos, lineas) {
+                            return todos.concat(resultadoLineas(lineas));
+                        }, [])
+                });
+                actualizarDetallesCaminata(tramo);
                 var b = capas.linea.getBounds();
                 incluirCaminatasEnLimites(b, tramo);
                 if (capas.usuario) b.extend(capas.usuario.getLatLng());
                 M.ajustarVista(mapa, b);
+                var distanciaBusKm = rutasBus.reduce(function (total, ruta) { return total + ruta.distanciaKm; }, 0);
+                var tiempoBusMin = rutasBus.reduce(function (total, ruta) { return total + ruta.tiempoMin; }, 0);
+                var distanciaPieKm = tramo.puntosTransbordo.reduce(function (total, punto) {
+                    if (!punto.ubicacionesConocidas || punto.mismoPunto) return total;
+                    return total + (punto.rutaPeatonal
+                        ? punto.rutaPeatonal.distanciaKm
+                        : punto.distanciaKm);
+                }, 0);
+                var tiempoPieMin = tramo.puntosTransbordo.reduce(function (total, punto) {
+                    if (!punto.ubicacionesConocidas || punto.mismoPunto) return total;
+                    return total + (punto.rutaPeatonal
+                        ? punto.rutaPeatonal.tiempoMin
+                        : Math.max(1, Math.ceil(punto.distanciaKm * 1000 / METROS_POR_MINUTO_A_PIE)));
+                }, 0);
                 estado.resumenEstimado = {
-                    distanciaKm: resultado.distanciaKm,
-                    tiempoMin: resultado.tiempoMin
+                    distanciaKm: distanciaBusKm + distanciaPieKm,
+                    tiempoMin: tiempoBusMin + tiempoPieMin
                 };
-                pintarStats({ distanciaKm: resultado.distanciaKm, tiempoMin: resultado.tiempoMin, paradas: items.length });
+                pintarStats({
+                    distanciaKm: estado.resumenEstimado.distanciaKm,
+                    tiempoMin: estado.resumenEstimado.tiempoMin,
+                    paradas: items.length
+                });
+                var segmentosSimulables = segmentosDelTrayecto();
+                if (tramo.puntosTransbordo.some(function (punto) { return !punto.ubicacionesConocidas; })) {
+                    actualizarDisponibilidadSimulador(
+                        false,
+                        'Simulación no disponible: faltan coordenadas verificadas de las paradas del transbordo.'
+                    );
+                } else if (!segmentosSimulables || !segmentosSimulables.length) {
+                    actualizarDisponibilidadSimulador(
+                        false,
+                        'Simulación no disponible: verifica los trazados y las coordenadas del recorrido.'
+                    );
+                } else {
+                    actualizarDisponibilidadSimulador(true);
+                }
+                if (tramo.puntosTransbordo.some(function (punto) { return punto.rutaPeatonalError; })) {
+                    M.mostrarAviso(
+                        'No se pudo calcular una ruta peatonal en calles para uno de los transbordos. El mapa muestra un conector recto esquemático, no una ruta para seguir.',
+                        'warn',
+                        9000
+                    );
+                }
             } catch (err) {
                 if (solicitud !== estado.solicitud) return;
                 console.error('Error OSRM:', err);
                 estado.resumenEstimado = null;
                 pintarStats({ error: true, paradas: items.length });
+                actualizarDisponibilidadSimulador(
+                    false,
+                    'Simulación no disponible: no se pudieron calcular todos los trazados por calles.'
+                );
                 M.mostrarAviso(err.name === 'AbortError'
                     ? 'El servicio de rutas tardó demasiado. Las paradas siguen disponibles en la lista.'
                     : 'No se pudo calcular el trazado por calles. Las paradas siguen disponibles en la lista.', 'error');
@@ -1886,12 +2047,29 @@
             }
         }
 
-        function dibujarFlujo(geometria, color) {
+        function resultadoLineas(coordenadas) {
+            if (!Array.isArray(coordenadas)) return [];
+            if (coordenadas.length && Array.isArray(coordenadas[0][0])) return coordenadas;
+            return [coordenadas];
+        }
+
+        function dibujarFlujo(rutas) {
             if (capas.flujo) mapa.removeLayer(capas.flujo);
-            capas.flujo = L.geoJSON(geometria, {
-                style: { color: color || '#c9ffff', weight: 3, opacity: 0.95, dashArray: '8 18', className: 'route-flow', lineCap: 'round' },
-                interactive: false
-            }).addTo(mapa);
+            capas.flujo = L.layerGroup();
+            rutas.forEach(function (ruta, indice) {
+                capas.flujo.addLayer(L.geoJSON(ruta.geometry, {
+                    style: {
+                        color: '#eaffff',
+                        weight: 3,
+                        opacity: 0.9,
+                        dashArray: '8 18',
+                        className: 'route-flow route-flow--tramo-' + (indice + 1),
+                        lineCap: 'round'
+                    },
+                    interactive: false
+                }));
+            });
+            capas.flujo.addTo(mapa);
         }
 
         function dibujarCaminatasTransbordo(itinerario) {
@@ -1903,15 +2081,38 @@
                     [punto.bajar.lat, punto.bajar.lng],
                     [punto.subir.lat, punto.subir.lng]
                 ];
-                var halo = L.polyline(puntos, {
-                    color: '#061014', weight: 9, opacity: 0.9, lineCap: 'round', interactive: false
+                var geometria = punto.rutaPeatonal && punto.rutaPeatonal.geometry;
+                var coordenadas = geometria ? resultadoLineas(geometria.coordinates) : [puntos.map(function (latLng) {
+                    return [latLng[1], latLng[0]];
+                })];
+                var lineas = [];
+                coordenadas.forEach(function (lineaCoords) {
+                    var latLngs = lineaCoords.map(function (coordenada) {
+                        return [coordenada[1], coordenada[0]];
+                    });
+                    var halo = L.polyline(latLngs, {
+                        color: '#061014', weight: 9, opacity: 0.9, lineCap: 'round', interactive: false
+                    });
+                    var linea = L.polyline(latLngs, {
+                        color: '#ffd166',
+                        weight: 6,
+                        opacity: 1,
+                        dashArray: geometria ? '2 7' : '8 7',
+                        lineCap: 'round',
+                        interactive: false
+                    });
+                    lineas.push(halo, linea);
+                    capas.caminatas.addLayer(halo);
+                    capas.caminatas.addLayer(linea);
                 });
-                var linea = L.polyline(
-                    puntos,
-                    { color: '#ffd166', weight: 6, opacity: 1, dashArray: '8 7', lineCap: 'round', interactive: false }
-                );
-                linea.bindTooltip('Conexión a pie: ' + formatearDistancia(punto.distanciaKm * 1000) +
-                    ' en línea recta (estimación, no es una ruta peatonal).');
+                var textoConexion = punto.rutaPeatonalPendiente
+                    ? 'Consultando la ruta peatonal. El conector recto visible es provisional.'
+                    : (punto.rutaPeatonal
+                    ? 'Ruta peatonal estimada por calles de OpenStreetMap: ' + formatearDistancia(punto.rutaPeatonal.distanciaKm * 1000) +
+                        ', aproximadamente ' + punto.rutaPeatonal.tiempoMin + ' min. Verifica las condiciones del trayecto.'
+                    : 'Conector esquemático: ' + formatearDistancia(punto.distanciaKm * 1000) +
+                        ' en línea recta. No es una ruta peatonal.');
+                lineas.forEach(function (linea) { linea.bindTooltip(textoConexion); });
                 var marcadorBajada = L.circleMarker(puntos[0], {
                     radius: 7, color: '#061014', weight: 3, fillColor: '#ff8b6a', fillOpacity: 1
                 }).bindTooltip('Bájate · ' + punto.bajar.nombre, {
@@ -1922,8 +2123,6 @@
                 }).bindTooltip('Aborda · ' + punto.subir.nombre, {
                     permanent: true, direction: 'bottom', offset: [0, 8], className: 'transbordo-mapa-tooltip'
                 });
-                capas.caminatas.addLayer(halo);
-                capas.caminatas.addLayer(linea);
                 capas.caminatas.addLayer(marcadorBajada);
                 capas.caminatas.addLayer(marcadorAbordaje);
             });
@@ -1931,11 +2130,68 @@
             else capas.caminatas = null;
         }
 
+        function actualizarDetallesCaminata(itinerario) {
+            itinerario.puntosTransbordo.forEach(function (punto, indice) {
+                var fila = el.panelInfo && el.panelInfo.querySelector('[data-caminata-index="' + indice + '"]');
+                if (!fila) return;
+                var paso = fila && fila.querySelector('.itinerario-paso__detalle');
+                if (paso) paso.textContent = textoDetalleCaminata(punto);
+                var alerta = fila && fila.querySelector('.chip--transbordo-larga');
+                if (punto.caminataLarga && !alerta) {
+                    fila.appendChild(h('span', 'chip chip--transbordo-larga',
+                        'Caminata larga: revisa el mapa antes de continuar.'));
+                } else if (!punto.caminataLarga && alerta) {
+                    alerta.remove();
+                }
+            });
+            if (estado.pestana === 'paradas') pintarParadas();
+        }
+
+        function textoDetalleCaminata(punto) {
+            if (punto.rutaPeatonalPendiente) {
+                return 'Consultando una ruta peatonal por calles entre ambas paradas…';
+            }
+            if (!punto.ubicacionesConocidas) {
+                return 'No se puede confirmar la caminata: faltan coordenadas verificadas de las paradas.';
+            }
+            if (punto.mismoPunto) {
+                return 'Las paradas están a menos de 20 m según sus coordenadas; confirma el punto exacto en el lugar.';
+            }
+            if (punto.rutaPeatonal) {
+                return 'Bájate en ' + punto.bajar.nombre + ' y camina hasta ' + punto.subir.nombre +
+                    ' por la ruta peatonal estimada de OpenStreetMap (' +
+                    formatearDistancia(punto.rutaPeatonal.distanciaKm * 1000) + ', ~' +
+                    punto.rutaPeatonal.tiempoMin + ' min). Verifica las condiciones locales.';
+            }
+            return 'Bájate en ' + punto.bajar.nombre + ' y camina hasta ' + punto.subir.nombre +
+                ' (' + formatearDistancia(punto.distanciaKm * 1000) +
+                ' en línea recta; conexión esquemática, no ruta peatonal).';
+        }
+
+        function actualizarDisponibilidadSimulador(disponible, mensaje) {
+            var boton = $('simuladorTrigger');
+            if (!boton) return;
+            boton.disabled = !disponible;
+            var texto = disponible ? 'Simular recorrido en vivo' : (mensaje || 'Preparando el trazado…');
+            var etiqueta = boton.querySelector('span');
+            if (etiqueta) etiqueta.textContent = texto;
+            boton.setAttribute('aria-label', disponible
+                ? 'Iniciar simulación del recorrido en el mapa'
+                : texto);
+        }
+
         function incluirCaminatasEnLimites(limites, itinerario) {
             itinerario.puntosTransbordo.forEach(function (punto) {
                 if (!punto.ubicacionesConocidas) return;
                 limites.extend([punto.bajar.lat, punto.bajar.lng]);
                 limites.extend([punto.subir.lat, punto.subir.lng]);
+                if (punto.rutaPeatonal && punto.rutaPeatonal.geometry) {
+                    resultadoLineas(punto.rutaPeatonal.geometry.coordinates).forEach(function (linea) {
+                        linea.forEach(function (coordenada) {
+                            limites.extend([coordenada[1], coordenada[0]]);
+                        });
+                    });
+                }
             });
         }
 
@@ -1948,6 +2204,7 @@
             capas.pinOrigen = capas.pinDestino = capas.base = capas.linea = capas.flujo = capas.caminatas = capas.marcadorClick = null;
             capas.paradas.clearLayers();
             estado.items = [];
+            estado.geometriasTramos = [];
             establecerTrayecto(null);
         }
 
@@ -1955,8 +2212,9 @@
         // Estado de simulación (solo modo privado)
         var simulacion = {
             activa: false, pausada: false, indice: 0,
-            coords: [], timer: null, speedFactor: 1,
-            busMarker: null, ultimaParadaAnunciada: -1
+            segmentos: [], segmentoIndice: 0, progresoRealizadoKm: 0, distanciaTotalKm: 0,
+            timer: null, speedFactor: 1, modo: null,
+            busMarker: null, nombreRutaModo: null, ultimaParadaAnunciada: -1
         };
 
         function ocultarDetalle() {
@@ -2106,10 +2364,11 @@
                 var simBtn = h('button', 'simulador-trigger');
                 simBtn.id = 'simuladorTrigger';
                 simBtn.type = 'button';
-                simBtn.setAttribute('aria-label', 'Iniciar simulación del recorrido en el mapa');
+                simBtn.disabled = true;
+                simBtn.setAttribute('aria-label', 'Preparando el trazado para la simulación.');
                 simBtn.innerHTML =
                     '<i class="fas fa-play-circle" aria-hidden="true"></i>' +
-                    '<span>Simular recorrido en vivo</span>';
+                    '<span>Preparando el trazado…</span>';
                 simBtn.addEventListener('click', function () {
                     if (simulacion.activa) {
                         detenerSimulacion();
@@ -2162,9 +2421,12 @@
                 cabecera.appendChild(selector);
                 tarjeta.appendChild(cabecera);
 
-                var estadoLlegada = h('p', 'arrival-card__status', 'Consultando reportes recientes…');
+                var estadoLlegada = h('p', 'arrival-card__status');
                 estadoLlegada.setAttribute('role', 'status');
                 estadoLlegada.setAttribute('aria-live', 'polite');
+                var spinnerLlegada = h('span', 'bt-inline-spinner bt-inline-spinner--sm');
+                spinnerLlegada.setAttribute('aria-hidden', 'true');
+                estadoLlegada.append(spinnerLlegada, document.createTextNode(' Consultando reportes recientes…'));
                 tarjeta.appendChild(estadoLlegada);
                 var lista = h('ol', 'arrival-card__list');
                 tarjeta.appendChild(lista);
@@ -2575,6 +2837,10 @@
             var rutas = tramo.tramos.map(function (parte) { return parte.ruta; });
             var panelAnterior = el.rutaDetalle.querySelector('.incidentes-ruta');
             if (panelAnterior) panelAnterior.remove();
+            var panelAnteriorExterno = el.rutaDetalle.parentNode
+                ? el.rutaDetalle.parentNode.querySelector('.incidentes-ruta')
+                : null;
+            if (panelAnteriorExterno) panelAnteriorExterno.remove();
             var panel = h('section', 'incidentes-ruta');
             panel.setAttribute('aria-labelledby', 'incidentesRutaTitulo');
             panel.setAttribute('aria-busy', 'true');
@@ -2589,7 +2855,11 @@
             var contenido = h('div', 'incidentes-ruta__contenido');
             contenido.setAttribute('aria-live', 'polite');
             panel.appendChild(contenido);
-            hero.parentNode.insertBefore(panel, hero.nextSibling);
+            if (el.rutaDetalle.parentNode) {
+                el.rutaDetalle.parentNode.insertBefore(panel, el.rutaDetalle.nextSibling);
+            } else {
+                hero.parentNode.insertBefore(panel, hero.nextSibling);
+            }
 
             var titulo = panel.querySelector('h3');
             titulo.id = 'incidentesRutaTitulo';
@@ -2598,7 +2868,11 @@
                 var solicitud = ++estado.solicitudIncidentesRuta;
                 panel.setAttribute('aria-busy', 'true');
                 vaciar(contenido);
-                contenido.appendChild(h('p', null, 'Consultando reportes activos…'));
+                var cargandoMsg = h('p', 'incidentes-ruta__cargando');
+                var spinnerInc = h('span', 'bt-inline-spinner bt-inline-spinner--sm');
+                spinnerInc.setAttribute('aria-hidden', 'true');
+                cargandoMsg.append(spinnerInc, document.createTextNode(' Consultando reportes ciudadanos recientes…'));
+                contenido.appendChild(cargandoMsg);
 
                 Promise.all(rutas.map(function (ruta) {
                     if (ruta.id == null || String(ruta.id).trim() === '') {
@@ -2716,13 +2990,17 @@
 
             var cargando = datos.cargando;
 
-            function crearStat(claseIcono, iconoCls, valor, etiqueta) {
-                var card = h('div', 'det-stat');
+            function crearStat(claseIcono, iconoCls, valor, etiqueta, enCarga) {
+                var card = h('div', 'det-stat' + (enCarga ? ' det-stat--cargando' : ''));
                 var ico = h('div', 'det-stat__icono ' + claseIcono);
                 ico.appendChild(icono(iconoCls));
                 card.appendChild(ico);
                 var val = h('div', 'det-stat__valor');
-                val.textContent = cargando ? '…' : valor;
+                if (enCarga) {
+                    val.setAttribute('aria-label', 'Calculando ' + etiqueta.toLowerCase());
+                } else {
+                    val.textContent = valor;
+                }
                 card.appendChild(val);
                 card.appendChild(h('div', 'det-stat__etiq', etiqueta));
                 return card;
@@ -2730,16 +3008,16 @@
 
             cont.appendChild(crearStat(
                 'det-stat__icono--dist', 'fas fa-ruler-combined',
-                (datos.distanciaKm || 0).toFixed(1) + ' km', 'Distancia'));
+                (datos.distanciaKm || 0).toFixed(1) + ' km', 'Distancia', cargando));
             cont.appendChild(crearStat(
                 'det-stat__icono--time', 'fas fa-stopwatch',
-                '~' + (datos.tiempoMin || 0) + ' min', 'En tránsito'));
+                '~' + (datos.tiempoMin || 0) + ' min', 'Tiempo estimado', cargando));
             cont.appendChild(crearStat(
                 'det-stat__icono--stops', 'fas fa-map-pin',
-                String(datos.paradas || 0), 'Paradas'));
+                String(datos.paradas || 0), 'Paradas', false));
             cont.appendChild(crearStat(
                 'det-stat__icono--fare', 'fas fa-ticket',
-                '$3.000', 'Tarifa ref.'));
+                '$3.000', 'Tarifa ref.', false));
         }
 
         function pintarParadas() {
@@ -2779,10 +3057,7 @@
                         texto.appendChild(h('small', 'paso-caminata',
                             'Las coordenadas ubican ambas paradas a menos de 20 m; confirma en el lugar cuál punto corresponde al bus.'));
                     } else if (paso && paso.ubicacionesConocidas && !paso.mismoPunto) {
-                        texto.appendChild(h('small', 'paso-caminata',
-                            'Camina hasta ' + paso.subir.nombre + ' (' +
-                            formatearDistancia(paso.distanciaKm * 1000) +
-                            ' en línea recta; distancia estimada, no ruta peatonal).'));
+                        texto.appendChild(h('small', 'paso-caminata', textoDetalleCaminata(paso)));
                         if (paso.caminataLarga) {
                             texto.appendChild(h('span', 'chip chip--transbordo-larga',
                                 'Caminata larga: revisa el mapa antes de continuar.'));
@@ -3049,19 +3324,25 @@
 
             var pasos = h('ol', 'itinerario-pasos');
             tramo.tramos.forEach(function (parte, indice) {
-                var paso = h('li', 'itinerario-paso');
-
-                // Chip de transbordo si no es el primero
                 if (indice > 0) {
                     var tb = tramo.puntosTransbordo[indice - 1];
-                    var tbChip = h('span', 'chip chip--transbordo');
-                    tbChip.innerHTML = '<i class="fas fa-shuffle" aria-hidden="true"></i> Transbordo en ' + mayuscula(tb.barrio);
-                    paso.appendChild(tbChip);
+                    var pasoCaminata = h('li', 'itinerario-paso itinerario-paso--caminar');
+                    pasoCaminata.setAttribute('data-caminata-index', String(indice - 1));
+                    var encabezadoCaminata = h('div', 'itinerario-paso__ruta');
+                    encabezadoCaminata.appendChild(icono('fas fa-person-walking'));
+                    encabezadoCaminata.appendChild(document.createTextNode(' Transbordo · caminar en ' + mayuscula(tb.barrio)));
+                    pasoCaminata.appendChild(encabezadoCaminata);
+                    pasoCaminata.appendChild(h('div', 'itinerario-paso__detalle', textoDetalleCaminata(tb)));
                     if (tb.caminataLarga) {
-                        paso.appendChild(h('span', 'chip chip--transbordo-larga', '⚠ Caminata larga: revisa el mapa.'));
+                        pasoCaminata.appendChild(h('span', 'chip chip--transbordo-larga',
+                            'Caminata larga: revisa el mapa antes de continuar.'));
                     }
+                    pasos.appendChild(pasoCaminata);
                 }
 
+                var paso = h('li', 'itinerario-paso itinerario-paso--bus');
+                var colorTramo = COLORES_TRAMOS[indice % COLORES_TRAMOS.length];
+                paso.style.setProperty('--color-tramo', colorTramo);
                 // Cabecera de paso
                 var cabPaso = h('div', 'itinerario-paso__ruta');
                 var num = h('span', 'itinerario-paso__numero', String(indice + 1));
@@ -3127,8 +3408,9 @@
             var notaLegal = h('p', 'nota');
             notaLegal.innerHTML =
                 '<i class="fas fa-circle-exclamation" aria-hidden="true"></i> ' +
-                'El trazado y el tiempo son estimaciones en auto, no el recorrido ni el tiempo real del bus. ' +
-                'Las distancias peatonales son en línea recta. Verifica el trayecto antes de iniciar.';
+                'Los trazados de bus son estimaciones por calles en auto, no el recorrido ni el tiempo real del bus. ' +
+                'Las caminatas usan datos cartográficos de OpenStreetMap; si no hay ruta peatonal verificable, ' +
+                'solo se muestra un conector recto esquemático. Verifica las condiciones y accesibilidad del trayecto.';
             panel.appendChild(notaLegal);
 
         }
@@ -3151,6 +3433,140 @@
             return [];
         }
 
+        function coordsDeGeometria(geometria) {
+            if (!geometria || !geometria.coordinates) return [];
+            if (geometria.type === 'LineString') return geometria.coordinates.slice();
+            if (geometria.type === 'MultiLineString') {
+                var coords = [];
+                for (var indiceLinea = 0; indiceLinea < geometria.coordinates.length; indiceLinea++) {
+                    var linea = geometria.coordinates[indiceLinea];
+                    if (!Array.isArray(linea) || linea.length < 2) return [];
+                    if (coords.length) {
+                        var anterior = coords[coords.length - 1];
+                        var inicio = linea[0];
+                        if (!Array.isArray(anterior) || !Array.isArray(inicio)
+                            || haversineKm(anterior[1], anterior[0], inicio[1], inicio[0]) > 0.02) {
+                            return [];
+                        }
+                        coords.push.apply(coords, linea.slice(1));
+                    } else {
+                        coords.push.apply(coords, linea);
+                    }
+                }
+                return coords;
+            }
+            return [];
+        }
+
+        function prepararSegmentoSimulacion(segmento) {
+            if (!Array.isArray(segmento.coords) || segmento.coords.length < 2) return false;
+            var distancias = [0], distanciaTotal = 0;
+            for (var indice = 1; indice < segmento.coords.length; indice++) {
+                var anterior = segmento.coords[indice - 1], actual = segmento.coords[indice];
+                if (!Array.isArray(anterior) || anterior.length < 2
+                    || !Array.isArray(actual) || actual.length < 2
+                    || !Number.isFinite(anterior[0]) || !Number.isFinite(anterior[1])
+                    || !Number.isFinite(actual[0]) || !Number.isFinite(actual[1])
+                    || Math.abs(anterior[0]) > 180 || Math.abs(actual[0]) > 180
+                    || Math.abs(anterior[1]) > 90 || Math.abs(actual[1]) > 90) {
+                    return false;
+                }
+                distanciaTotal += haversineKm(anterior[1], anterior[0], actual[1], actual[0]);
+                distancias.push(distanciaTotal);
+            }
+            if (!Number.isFinite(distanciaTotal) || distanciaTotal <= 0) return false;
+            segmento.distanciasAcumuladasKm = distancias;
+            segmento.distanciaKm = distanciaTotal;
+            return true;
+        }
+
+        function segmentosDelTrayecto() {
+            if (!estado.activo || !estado.activo.tramos) {
+                var coords = coordsDelTrayecto();
+                var segmentoDirecto = { modo: 'bus', nombreRuta: '', coords: coords };
+                return prepararSegmentoSimulacion(segmentoDirecto) ? [segmentoDirecto] : [];
+            }
+            if (estado.activo.puntosTransbordo.some(function (punto) {
+                return !punto.ubicacionesConocidas;
+            })) return null;
+            if (!Array.isArray(estado.geometriasTramos)
+                || estado.geometriasTramos.length !== estado.activo.tramos.length) return null;
+            var segmentos = [];
+            estado.activo.tramos.forEach(function (tramo, indice) {
+                var coordsBus = coordsDeGeometria(estado.geometriasTramos[indice]);
+                var segmentoBus = {
+                    modo: 'bus',
+                    nombreRuta: nombreRutaEnSentido(tramo.ruta),
+                    coords: coordsBus
+                };
+                if (!prepararSegmentoSimulacion(segmentoBus)) return;
+                segmentos.push(segmentoBus);
+                if (indice >= estado.activo.puntosTransbordo.length) return;
+                var transferencia = estado.activo.puntosTransbordo[indice];
+                if (!transferencia.ubicacionesConocidas || transferencia.mismoPunto) return;
+                var coordsPie = transferencia.rutaPeatonal
+                    ? coordsDeGeometria(transferencia.rutaPeatonal.geometry)
+                    : [
+                        [transferencia.bajar.lng, transferencia.bajar.lat],
+                        [transferencia.subir.lng, transferencia.subir.lat]
+                    ];
+                if (coordsPie.length >= 2) {
+                    var segmentoPie = {
+                        modo: 'caminar',
+                        nombreRuta: transferencia.subir.nombre,
+                        origen: transferencia.bajar.nombre,
+                        esEsquematica: !transferencia.rutaPeatonal,
+                        coords: coordsPie
+                    };
+                    if (!prepararSegmentoSimulacion(segmentoPie)) return;
+                    segmentos.push(segmentoPie);
+                }
+            });
+            if (segmentos.length !== estado.activo.tramos.length
+                + estado.activo.puntosTransbordo.filter(function (punto) {
+                    return punto.ubicacionesConocidas && !punto.mismoPunto;
+                }).length) return null;
+            return segmentos;
+        }
+
+        function crearIconoSimulacion(modo) {
+            var caminando = modo === 'caminar';
+            return L.divIcon({
+                className: 'bp-bus-simulado-wrap' + (caminando ? ' bp-bus-simulado-wrap--caminar' : ''),
+                html: '<div class="bp-bus-simulado-pulse"></div><div class="bp-bus-simulado' +
+                    (caminando ? ' bp-bus-simulado--caminar' : '') + '"><i class="fas ' +
+                    (caminando ? 'fa-person-walking' : 'fa-bus') + '"></i></div>',
+                iconSize: [48, 48],
+                iconAnchor: [24, 24]
+            });
+        }
+
+        function actualizarModoSimulacion(segmento) {
+            if (!segmento || (simulacion.modo === segmento.modo
+                && simulacion.nombreRutaModo === segmento.nombreRuta)) return;
+            simulacion.modo = segmento.modo;
+            simulacion.nombreRutaModo = segmento.nombreRuta;
+            if (simulacion.busMarker) simulacion.busMarker.setIcon(crearIconoSimulacion(segmento.modo));
+            var etiqueta = segmento.modo === 'caminar'
+                ? 'Caminando hacia ' + segmento.nombreRuta
+                : 'Bus · ' + (segmento.nombreRuta || 'recorrido');
+            var modoEl = $('simModo');
+            if (modoEl) modoEl.textContent = etiqueta;
+            if (simulacion.busMarker) {
+                var titulo = segmento.modo === 'caminar' ? 'Caminata de transbordo' : 'Bus simulado';
+                var detalle = segmento.modo === 'caminar'
+                    ? 'A pie desde ' + segmento.origen + ' hasta ' + segmento.nombreRuta +
+                        (segmento.esEsquematica ? ' · conexión esquemática' : ' · ruta peatonal estimada')
+                    : segmento.nombreRuta || 'Simulación de recorrido';
+                simulacion.busMarker.setPopupContent(
+                    '<div class="mu-popup mu-popup--pro"><div class="mu-popup__banner"><i class="fas ' +
+                    (segmento.modo === 'caminar' ? 'fa-person-walking' : 'fa-bus') + '"></i><span>' +
+                    titulo + '</span></div><div class="mu-popup__body"><strong class="mu-popup__title">' +
+                    M.escapeHtml(detalle) + '</strong></div></div>'
+                );
+            }
+        }
+
         /** Renderiza el HUD del simulador en el DOM. */
         function crearHUD() {
             var hud = h('div', 'simulador-hud');
@@ -3160,10 +3576,13 @@
             var header = h('div', 'simulador-hud__header');
             var dot = h('div', 'simulador-hud__dot');
             var titulo = h('div', 'simulador-hud__titulo', 'Simulación en vivo');
+            var modo = h('div', 'simulador-hud__modo', 'Bus');
+            modo.id = 'simModo';
             var velSpan = h('div', 'simulador-hud__velocidad', '×1');
             velSpan.id = 'simVelocidad';
             header.appendChild(dot);
             header.appendChild(titulo);
+            header.appendChild(modo);
             header.appendChild(velSpan);
             hud.appendChild(header);
 
@@ -3279,36 +3698,51 @@
                 M.mostrarAviso('Primero planifica un recorrido para poder simularlo.', 'warn', 4000);
                 return;
             }
-            var coords = coordsDelTrayecto();
-            if (coords.length < 2) {
+            var segmentos = segmentosDelTrayecto();
+            if (segmentos === null) {
+                M.mostrarAviso(
+                    'No se puede simular este viaje de forma continua: verifica las coordenadas del transbordo y espera a que todos los trazados estén disponibles.',
+                    'warn',
+                    7000
+                );
+                return;
+            }
+            if (!segmentos.length) {
                 M.mostrarAviso('El trayecto no tiene suficientes puntos para simular.', 'warn', 4000);
+                return;
+            }
+
+            var distanciaTotalKm = segmentos.reduce(function (total, segmento) {
+                return total + segmento.distanciaKm;
+            }, 0);
+            if (!Number.isFinite(distanciaTotalKm) || distanciaTotalKm <= 0) {
+                M.mostrarAviso('No se puede simular el trayecto porque no tiene una distancia válida.', 'warn', 4000);
                 return;
             }
 
             // Detener si ya había una simulación activa
             detenerSimulacion();
 
-            simulacion.coords = coords;
+            simulacion.segmentos = segmentos;
+            simulacion.segmentoIndice = 0;
             simulacion.indice = 0;
+            simulacion.progresoRealizadoKm = 0;
+            simulacion.distanciaTotalKm = distanciaTotalKm;
             simulacion.activa = true;
             simulacion.pausada = false;
             simulacion.speedFactor = 1;
             simulacion.ultimaParadaAnunciada = -1;
+            simulacion.modo = null;
+            simulacion.nombreRutaModo = null;
 
-            // Crear marcador del bus simulado
-            var busIcon = L.divIcon({
-                className: 'bp-bus-simulado-wrap',
-                html: '<div class="bp-bus-simulado-pulse"></div><div class="bp-bus-simulado"><i class="fas fa-bus"></i></div>',
-                iconSize: [48, 48],
-                iconAnchor: [24, 24]
-            });
-            var primerPunto = coords[0];
+            var primerSegmento = segmentos[0];
+            var primerPunto = primerSegmento.coords[0];
             simulacion.busMarker = L.marker([primerPunto[1], primerPunto[0]], {
-                icon: busIcon,
+                icon: crearIconoSimulacion(primerSegmento.modo),
                 zIndexOffset: 1000,
                 riseOnHover: true
             }).addTo(mapa);
-            simulacion.busMarker.bindPopup('<div class="mu-popup mu-popup--pro"><div class="mu-popup__banner"><i class="fas fa-bus"></i><span>Bus simulado</span></div><div class="mu-popup__body"><strong class="mu-popup__title">Simulación de recorrido</strong></div></div>');
+            simulacion.busMarker.bindPopup('');
 
             // Crear HUD
             var simTrigger = $('simuladorTrigger');
@@ -3322,6 +3756,7 @@
                 simTrigger.className = 'simulador-trigger simulador-trigger--activo';
                 simTrigger.innerHTML = '<i class="fas fa-stop-circle" aria-hidden="true"></i><span>Detener simulación</span>';
             }
+            actualizarModoSimulacion(primerSegmento);
 
             // Volar al inicio
             mapa.flyTo([primerPunto[1], primerPunto[0]], 15, { duration: 1 });
@@ -3339,30 +3774,48 @@
 
         function pasoSimulacion() {
             if (!simulacion.activa || simulacion.pausada) return;
-            var coords = simulacion.coords;
-            simulacion.indice += simulacion.speedFactor;
-
-            if (simulacion.indice >= coords.length) {
-                simulacion.indice = coords.length - 1;
+            var segmento = simulacion.segmentos[simulacion.segmentoIndice];
+            if (!segmento) {
                 finalizarSimulacion();
                 return;
             }
+            simulacion.indice += simulacion.speedFactor;
+            if (simulacion.indice >= segmento.coords.length) {
+                simulacion.progresoRealizadoKm += segmento.distanciaKm;
+                simulacion.segmentoIndice++;
+                simulacion.indice = 0;
+                segmento = simulacion.segmentos[simulacion.segmentoIndice];
+                if (!segmento) {
+                    finalizarSimulacion();
+                    return;
+                }
+                actualizarModoSimulacion(segmento);
+            }
 
-            var c = coords[Math.floor(simulacion.indice)];
+            var coords = segmento.coords;
+            var indiceActual = Math.min(Math.floor(simulacion.indice), coords.length - 1);
+            var c = coords[indiceActual];
             var lat = c[1], lng = c[0];
             simulacion.busMarker.setLatLng([lat, lng]);
 
             // Actualizar barra de progreso
-            var pct = Math.round((simulacion.indice / (coords.length - 1)) * 100);
+            var pct = Math.round(
+                ((simulacion.progresoRealizadoKm + segmento.distanciasAcumuladasKm[indiceActual])
+                    / simulacion.distanciaTotalKm) * 100
+            );
             var barraEl = $('simBarra');
-            if (barraEl) barraEl.style.width = pct + '%';
+            if (barraEl) barraEl.style.width = Math.min(100, pct) + '%';
             var pctEl = $('simPorcentaje');
-            if (pctEl) pctEl.textContent = pct + '%';
+            if (pctEl) pctEl.textContent = Math.min(100, pct) + '%';
 
-            // Calcular distancia restante aproximada
-            var restante = 0;
-            for (var i = Math.floor(simulacion.indice) + 1; i < coords.length; i++) {
-                restante += haversineKm(coords[i-1][1], coords[i-1][0], coords[i][1], coords[i][0]);
+            var restante = Math.max(
+                0,
+                segmento.distanciaKm - segmento.distanciasAcumuladasKm[indiceActual]
+            );
+            for (var indiceSegmentoRestante = simulacion.segmentoIndice + 1;
+                indiceSegmentoRestante < simulacion.segmentos.length;
+                indiceSegmentoRestante++) {
+                restante += simulacion.segmentos[indiceSegmentoRestante].distanciaKm;
             }
             var distEl = $('simDistRest');
             if (distEl) distEl.textContent = formatearDistancia(restante * 1000);
@@ -3380,18 +3833,23 @@
             if (paradaEl && paradaMasCercana) paradaEl.textContent = (indiceParada + 1) + '/' + estado.items.length;
 
             // Próxima parada (siguiente que no hemos pasado aún)
-            var proxIdx = estado.items.findIndex(function (it, idx) {
-                if (!Number.isFinite(it.lat) || !Number.isFinite(it.lng)) return false;
-                var d = haversineKm(lat, lng, it.lat, it.lng);
-                return d > 0.05; // más de 50m
-            });
-            var proxIt = proxIdx >= 0 ? estado.items[proxIdx] : null;
+            var proxIt = null, proxDistancia = 0;
+            for (var proxIdx = Math.max(0, indiceParada + 1); proxIdx < estado.items.length; proxIdx++) {
+                var candidato = estado.items[proxIdx];
+                if (!Number.isFinite(candidato.lat) || !Number.isFinite(candidato.lng)) continue;
+                var distanciaCandidato = haversineKm(lat, lng, candidato.lat, candidato.lng);
+                if (distanciaCandidato > 0.05) {
+                    proxIt = candidato;
+                    proxDistancia = distanciaCandidato;
+                    break;
+                }
+            }
             var proxNombreEl = $('simProximaNombre');
             var proxDistEl = $('simProximaDist');
-            if (proxIt && proxNombreEl) {
-                proxNombreEl.textContent = proxIt.nombre;
-                if (proxDistEl) proxDistEl.textContent = formatearDistancia(haversineKm(lat, lng, proxIt.lat, proxIt.lng) * 1000);
-            }
+            if (proxNombreEl) proxNombreEl.textContent = proxIt ? proxIt.nombre : 'Llegando al destino';
+            if (proxDistEl) proxDistEl.textContent = proxIt
+                ? formatearDistancia(proxDistancia * 1000)
+                : '—';
 
             // Alerta de parada próxima (dentro de 100m)
             var alertaEl = $('simAlerta');
@@ -3454,20 +3912,28 @@
                     (estado.activo ? mayuscula(estado.activo.barrios[estado.activo.barrios.length - 1]) : 'el destino'), true);
             }
 
+            var marcadorFinalizado = simulacion.busMarker;
             setTimeout(function () {
-                if (simulacion.busMarker) {
-                    mapa.removeLayer(simulacion.busMarker);
+                if (marcadorFinalizado && mapa.hasLayer(marcadorFinalizado)) {
+                    mapa.removeLayer(marcadorFinalizado);
+                }
+                if (simulacion.busMarker === marcadorFinalizado) {
                     simulacion.busMarker = null;
                 }
             }, 3000);
         }
 
         function detenerSimulacion() {
-            if (!simulacion.activa && !simulacion.busMarker) return;
             clearInterval(simulacion.timer);
             simulacion.activa = false;
             simulacion.pausada = false;
             simulacion.indice = 0;
+            simulacion.segmentos = [];
+            simulacion.segmentoIndice = 0;
+            simulacion.progresoRealizadoKm = 0;
+            simulacion.distanciaTotalKm = 0;
+            simulacion.modo = null;
+            simulacion.nombreRutaModo = null;
             simulacion.ultimaParadaAnunciada = -1;
             if (simulacion.busMarker) {
                 mapa.removeLayer(simulacion.busMarker);

@@ -1,8 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const revealElements = document.querySelectorAll(
-        '.container > .section, .stat-card, .ruta-card, .card, .bus-card, .dashboard-empty-state'
-    );
+    const revealElements = document.body.classList.contains('dashboard-immersive')
+        ? []
+        : document.querySelectorAll(
+            '.container > .section, .stat-card, .ruta-card, .card, .bus-card, .dashboard-empty-state'
+        );
 
     document.body.classList.add('dashboard-motion-ready');
     revealElements.forEach((element) => element.classList.add('dashboard-reveal'));
@@ -122,18 +124,30 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (contactForm && successAlert) {
+        let submittingContact = false;
         contactForm.addEventListener('submit', async (event) => {
             event.preventDefault();
+            if (submittingContact) return;
             successAlert.textContent = '';
             successAlert.classList.add('hidden');
 
+            const submitButton = contactForm.querySelector('button[type="submit"], input[type="submit"]');
             const formData = new FormData(contactForm);
+            submittingContact = true;
+            if (submitButton) submitButton.disabled = true;
+            contactForm.setAttribute('aria-busy', 'true');
 
             try {
-                const response = await fetch(contactForm.action, {
+                const fetchOptions = {
                     method: 'POST',
-                    body: formData,
-                });
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'text/html',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: formData
+                };
+                const response = await fetch(contactForm.action, fetchOptions);
 
                 if (response.ok) {
                     successAlert.textContent = 'Mensaje enviado con éxito. Se cerrará en 2 segundos...';
@@ -145,12 +159,18 @@ document.addEventListener('DOMContentLoaded', () => {
                         successAlert.classList.add('hidden');
                     }, 2000);
                 } else {
-                    successAlert.textContent = 'No se pudo enviar. Intenta nuevamente.';
+                    successAlert.textContent = response.status === 400
+                        ? 'Revisa que todos los campos obligatorios y el correo sean válidos.'
+                        : 'No se pudo enviar. Intenta nuevamente.';
                     successAlert.classList.remove('hidden');
                 }
             } catch (error) {
                 successAlert.textContent = 'Error de red. Intenta nuevamente.';
                 successAlert.classList.remove('hidden');
+            } finally {
+                submittingContact = false;
+                contactForm.removeAttribute('aria-busy');
+                if (submitButton) submitButton.disabled = false;
             }
         });
     }

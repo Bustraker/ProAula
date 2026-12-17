@@ -1,11 +1,20 @@
 const { test, expect } = require("@playwright/test");
+const fs = require("node:fs");
+const path = require("node:path");
 
-test("the Puerta del Reloj scene keeps its proportions and animates the road beneath a stationary bus", async ({ page }) => {
+test("the Index uses the exact Cartagena canvas scene from its source HTML", async ({ page }) => {
+  const sourceScript = fs.readFileSync(
+    path.resolve(__dirname, "../../src/main/resources/static/js/cartagena-escena.js"),
+    "utf8"
+  );
+  const scriptResponse = await page.request.get("/js/cartagena-escena.js");
+  expect(scriptResponse.ok()).toBeTruthy();
+  expect((await scriptResponse.text()).trim()).toBe(sourceScript.trim());
+
   await page.goto("/");
 
   const frame = page.locator(".landing-frame");
   const scene = page.locator(".landing-cartagena-art");
-  const illustration = scene.locator(".ctg-v2-scene");
 
   await expect(frame).toBeVisible();
   await expect(scene).toBeVisible();
@@ -17,50 +26,25 @@ test("the Puerta del Reloj scene keeps its proportions and animates the road ben
   const sceneWidth = (await scene.boundingBox()).width;
   expect(sceneWidth).toBeGreaterThan(340);
   expect(sceneWidth).toBeLessThanOrEqual(420);
-  await expect(scene).toHaveCSS("aspect-ratio", "1.64 / 1");
-  await expect(scene).toHaveAttribute("aria-label", "Escena de Cartagena al atardecer con palmeras, la bandera colombiana, la Puerta del Reloj y una buseta en movimiento");
-  await expect(illustration).toBeVisible();
-  await expect(illustration).toHaveCSS("opacity", "0.94");
-  await expect(scene.locator(".ctg-legacy-scene")).toBeHidden();
-  await expect(illustration.locator(".ctg-v2-palm")).toHaveCount(2);
-  await expect(illustration.locator(".ctg-v2-flag")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-sun")).toBeVisible();
-  await expect(illustration.locator("#ctg-v2-sky stop").nth(3)).toHaveAttribute("stop-color", "#f0c77f");
-  await expect(illustration.locator(".ctg-v2-sun")).toHaveAttribute("cy", "85");
-  expect(await illustration.evaluate(svg => {
-    const sun = svg.querySelector(".ctg-v2-sun");
-    const gateway = svg.querySelector(".ctg-v2-gateway");
-    return sun.compareDocumentPosition(gateway) === Node.DOCUMENT_POSITION_FOLLOWING;
-  })).toBe(true);
-  await expect(illustration.locator(".ctg-v2-clock-face")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-gate-arch")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-gate")).toHaveAttribute("d", /^M0 147/);
-  await expect(illustration.locator(".ctg-v2-sidewalk")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-road")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-road")).toHaveAttribute("d", /^M0 158q180-4 360 0/);
-  await expect(illustration.locator(".ctg-v2-road-flow--center")).toHaveCSS("animation-name", "ctg-v2-road-roll");
-  await expect(illustration.locator(".ctg-v2-road-flow--center")).toHaveAttribute("d", /^M-360 194h1080/);
-  await expect(illustration.locator(".ctg-v2-bus")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-bus animateMotion")).toHaveCount(0);
-  await expect(illustration.locator(".ctg-v2-bus-shell")).toHaveCSS("fill", "url(\"#ctg-v2-bus\")");
-  await expect(illustration.locator(".ctg-v2-wheel-spokes")).toHaveCount(2);
-  await expect(illustration.locator(".ctg-v2-wheel-spokes").first()).toHaveCSS("animation-name", "ctg-v2-wheel-spin");
-  await expect(illustration.locator(".ctg-route-scene, .ctg-route-sea, .ctg-route-stop")).toHaveCount(0);
-
-  const bus = illustration.locator(".ctg-v2-bus");
-  const centerRoad = illustration.locator(".ctg-v2-road-flow--center");
-  const wheel = illustration.locator(".ctg-v2-wheel-spokes").first();
-  const busBoundsBefore = await bus.boundingBox();
-  const wheelTransformBefore = await wheel.evaluate(element => getComputedStyle(element).transform);
-  const roadOffsetBefore = await centerRoad.evaluate(element => getComputedStyle(element).strokeDashoffset);
-  await page.waitForTimeout(300);
-  const busBoundsAfter = await bus.boundingBox();
-  const wheelTransformAfter = await wheel.evaluate(element => getComputedStyle(element).transform);
-  const roadOffsetAfter = await centerRoad.evaluate(element => getComputedStyle(element).strokeDashoffset);
-  expect(Math.abs(busBoundsAfter.x - busBoundsBefore.x)).toBeLessThan(0.5);
-  expect(Math.abs(busBoundsAfter.y - busBoundsBefore.y)).toBeLessThan(0.5);
-  expect(wheelTransformAfter).not.toBe(wheelTransformBefore);
-  expect(roadOffsetAfter).not.toBe(roadOffsetBefore);
+  await expect(scene).toHaveCSS("aspect-ratio", "497 / 305");
+  await expect(scene).toHaveCSS("border-radius", "16px");
+  await expect(scene).toHaveCSS("background-color", "rgb(8, 18, 31)");
+  await expect(scene).toHaveCSS(
+    "box-shadow",
+    "rgba(0, 0, 0, 0.55) 0px 18px 50px 0px, rgba(255, 255, 255, 0.1) 0px 0px 0px 1px inset"
+  );
+  await expect(scene).toHaveCSS("transform", "none");
+  await expect(scene).toHaveCSS("animation-name", "none");
+  await expect(scene).toHaveAttribute("aria-label", /Torre del Reloj.*murallas.*buseta/);
+  await expect(scene.locator("svg")).toHaveCount(0);
+  expect(await scene.evaluate(element => getComputedStyle(element, "::before").content)).toBe("none");
+  await expect(scene.locator(".cg-hud .a")).toHaveText("Centro · Cartagena");
+  await expect(scene.locator(".cg-hud .b")).toHaveText("Puerta del Reloj · Cartagena");
+  const canvas = scene.locator("canvas");
+  await expect(canvas).toBeVisible();
+  const firstFrame = await canvas.screenshot();
+  await expect.poll(async () => Buffer.compare(firstFrame, await canvas.screenshot()))
+    .not.toBe(0);
 
   const frameBounds = await frame.boundingBox();
   await page.mouse.move(frameBounds.x + 30, frameBounds.y + 30);
@@ -82,9 +66,17 @@ test("the Puerta del Reloj scene keeps its proportions and animates the road ben
   await expect(frame).toHaveCSS("--landing-shadow-y", "0px");
 });
 
-test("the primary action is polished and reduced motion preserves a stationary bus", async ({ page }) => {
+test("the primary action is polished and reduced motion pauses the scene", async ({ page }) => {
   const action = page.locator(".landing-primary-action");
-  const illustration = page.locator(".ctg-v2-scene");
+  const canvas = page.locator(".landing-cartagena-art canvas");
+  await page.addInitScript(() => {
+    const requestAnimationFrame = window.requestAnimationFrame.bind(window);
+    window.__sceneAnimationFrames = 0;
+    window.requestAnimationFrame = callback => {
+      window.__sceneAnimationFrames += 1;
+      return requestAnimationFrame(callback);
+    };
+  });
 
   await page.goto("/");
   await action.hover();
@@ -95,10 +87,8 @@ test("the primary action is polished and reduced motion preserves a stationary b
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
-  await expect(illustration.locator(".ctg-v2-bus")).toBeVisible();
-  await expect(illustration.locator(".ctg-v2-bus animateMotion")).toHaveCount(0);
-  await expect(illustration.locator(".ctg-v2-wheel-spokes").first()).toHaveCSS("animation-iteration-count", "1");
-  await expect(illustration.locator(".ctg-v2-road-flow--center")).toHaveCSS("animation-iteration-count", "1");
+  await expect(canvas).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__sceneAnimationFrames)).toBe(0);
 });
 
 test("the landing composition stays within a narrow mobile viewport", async ({ page }) => {
@@ -109,7 +99,7 @@ test("the landing composition stays within a narrow mobile viewport", async ({ p
   const scene = page.locator(".landing-cartagena-art");
 
   await expect(frame).toBeVisible();
-  await expect(scene.locator(".ctg-v2-scene")).toBeVisible();
+  await expect(scene.locator("canvas")).toBeVisible();
   const brandLogo = page.locator(".landing-brand img");
   await expect(brandLogo).toBeVisible();
   expect((await brandLogo.boundingBox()).width).toBeLessThan(195);

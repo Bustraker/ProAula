@@ -1,170 +1,413 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Detalle de Ruta - Bustraker">
-    <meta name="theme-color" content="#01315f">
-    <title>Detalle de Ruta - Bustraker</title>
-    <link rel="stylesheet" th:href="@{/css/style_detalle.css}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="app-context-path" th:content="@{/}">
+    <meta name="theme-color" content="#082b50">
+    <meta name="description" th:content="'Detalle operativo, paradas y flota de la ruta ' + ${ruta.nombre} + ' en Bustraker Cartagena.'">
+    <title th:text="'Detalle · ' + ${ruta.nombre} + ' - Bustraker'">Detalle de Ruta - Bustraker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
     <link rel="stylesheet" th:href="@{/css/style_common.css}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
+    <link rel="stylesheet" th:href="@{/css/user-portal-unified.css(v='portal-unified-20261206-2')}">
+    <link rel="stylesheet" th:href="@{/css/ruta-detalle-scene.css(v='ruta-detalle-unified-20261206-2')}">
 </head>
-<body data-accessibility-scope="user">
+<body class="bustraker-portal route-detail-page" data-accessibility-scope="user">
     <th:block th:replace="~{Usuario/fragments/user-navigation :: header('routes')}"></th:block>
 
-    <!-- Contenido principal -->
-    <main class="container">
-        <!-- Botón Volver -->
-        <div class="mb-3">
-            <a th:href="@{/rutas}" class="btn btn-secondary">
-                <i class="fas fa-arrow-left"></i> Volver a Rutas
+    <header class="bt-hero-band">
+        <section class="bt-hero-grid" aria-labelledby="routeDetailTitle">
+            <div class="bt-hero-copy">
+                <p class="bt-eyebrow">
+                    <span class="bt-live-dot" aria-hidden="true"></span>
+                    <span>FICHA DE RECORRIDO · CARTAGENA</span>
+                </p>
+
+                <div class="dr-badges-row">
+                    <span th:if="${ruta.codigo != null}" class="dr-status-pill dr-status-pill--code">
+                        <i class="fas fa-hashtag" aria-hidden="true"></i>
+                        <span th:text="${ruta.codigo}">RUT-01</span>
+                    </span>
+                    <span th:if="${not ruta.verificada}" class="dr-status-pill">
+                        <i class="fas fa-clock" aria-hidden="true"></i> Pendiente de verificación
+                    </span>
+                    <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).ACTIVA and ruta.codigo != null and ruta.codigo.startsWith('TPC-')}"
+                          class="dr-status-pill">
+                        <i class="fas fa-circle-check" aria-hidden="true"></i> Activa · referencia aportada
+                    </span>
+                    <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).ACTIVA and (ruta.codigo == null or !ruta.codigo.startsWith('TPC-'))}"
+                          class="dr-status-pill">
+                        <i class="fas fa-circle-check" aria-hidden="true"></i> Activa · verificada
+                    </span>
+                    <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).INACTIVA}"
+                          class="dr-status-pill">
+                        <i class="fas fa-circle-minus" aria-hidden="true"></i> Inactiva · verificada
+                    </span>
+                    <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).SUSPENDIDA}"
+                          class="dr-status-pill">
+                        <i class="fas fa-circle-pause" aria-hidden="true"></i> Suspendida · verificada
+                    </span>
+                </div>
+
+                <h1 class="bt-hero-title" id="routeDetailTitle">
+                    <span th:text="${ruta.nombre}">Nombre de la Ruta</span><br>
+                    <em>trazado y paradas.</em>
+                </h1>
+                <p class="bt-hero-lead">
+                    <span th:if="${ruta.origen != null and ruta.destino != null}">
+                        Conexión directa entre <strong th:text="${ruta.origen}">Origen</strong> y <strong th:text="${ruta.destino}">Destino</strong>.
+                    </span>
+                    <span th:if="${ruta.origen == null or ruta.destino == null}">
+                        Consulta la secuencia oficial de paradas, los barrios atendidos, los buses asignados y su trazado en Cartagena.
+                    </span>
+                </p>
+
+                <div class="bt-hero-actions">
+                    <a sec:authorize="isAuthenticated()" th:href="@{/viajar(ruta=${ruta.id})}" class="bt-btn bt-btn--primary">
+                        Planear viaje en mapa <i class="fas fa-location-arrow" aria-hidden="true"></i>
+                    </a>
+                    <a sec:authorize="!isAuthenticated()" th:href="@{/viajar_public}" class="bt-btn bt-btn--primary">
+                        Planear viaje en mapa <i class="fas fa-location-arrow" aria-hidden="true"></i>
+                    </a>
+                    <a href="#mapaRecorrido" class="bt-btn bt-btn--quiet">
+                        Ver mapa y paradas <i class="fas fa-map-marked-alt" aria-hidden="true"></i>
+                    </a>
+                </div>
+                <p class="bt-hero-caption">
+                    <i class="fas fa-bus" aria-hidden="true"></i>
+                    <span>
+                        <strong th:text="${#lists.size(ruta.paradas)}">0</strong> paradas registradas ·
+                        <strong th:text="${#lists.size(ruta.buses)}">0</strong> unidades asignadas
+                    </span>
+                </p>
+            </div>
+
+            <div class="bt-hero-stage-wrap" aria-label="Animación interactiva de telemetría de ruta ida y vuelta">
+                <div class="bt-hero-stage dr-hero-stage" id="routeDetailHeroStage" data-direction-focus="all">
+                    <div class="bt-stage-hud" aria-hidden="true">
+                        <span class="bt-hud-pill">
+                            <span class="bt-hud-pill__dot"></span>
+                            <span id="routeDetailHudLabel">Recorrido completo · Ida y Vuelta</span>
+                        </span>
+                        <span class="bt-hud-pill bt-hud-pill--soft">
+                            <i class="fas fa-clock" aria-hidden="true"></i>
+                            <span th:text="${ruta.horaAproximada} ?: 'Horario continuo'">08:00</span>
+                        </span>
+                    </div>
+
+                    <svg class="dr-corridor-svg" viewBox="0 0 640 340" preserveAspectRatio="xMidYMid slice" role="img"
+                         aria-label="Diagrama animado del bus recorriendo las paradas de ida y vuelta">
+                        <defs>
+                            <linearGradient id="drSkyGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#031226"/>
+                                <stop offset="0.55" stop-color="#09305c"/>
+                                <stop offset="1" stop-color="#145691"/>
+                            </linearGradient>
+                            <linearGradient id="drPathIda" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0" stop-color="#2d8cf0"/>
+                                <stop offset="0.5" stop-color="#7fdbff"/>
+                                <stop offset="1" stop-color="#3fa3f7"/>
+                            </linearGradient>
+                            <linearGradient id="drPathVuelta" x1="1" y1="0" x2="0" y2="0">
+                                <stop offset="0" stop-color="#4fb3f6"/>
+                                <stop offset="1" stop-color="#1966b8"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="640" height="340" fill="url(#drSkyGrad)"/>
+
+                        <!-- Retícula cartográfica sutil -->
+                        <g stroke="#7fdbff" stroke-opacity="0.065" stroke-width="1">
+                            <path d="M0 85H640M0 170H640M0 255H640"/>
+                            <path d="M128 0V340M256 0V340M384 0V340M512 0V340"/>
+                        </g>
+
+                        <!-- Curva Sentido Vuelta -->
+                        <g class="dr-track-vuelta">
+                            <path d="M568 232 C 460 282, 340 245, 225 276 S 110 250, 72 225"
+                                  fill="none" stroke="#3ea4e8" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round"/>
+                            <path class="dr-path-flow--return" d="M568 232 C 460 282, 340 245, 225 276 S 110 250, 72 225"
+                                  fill="none" stroke="url(#drPathVuelta)" stroke-width="2.5" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Curva Sentido Ida -->
+                        <g class="dr-track-ida">
+                            <path d="M72 190 C 168 122, 275 182, 370 138 S 495 152, 568 176"
+                                  fill="none" stroke="#7fdbff" stroke-width="11" stroke-opacity="0.16" stroke-linecap="round"/>
+                            <path class="dr-path-flow" d="M72 190 C 168 122, 275 182, 370 138 S 495 152, 568 176"
+                                  fill="none" stroke="url(#drPathIda)" stroke-width="3.2" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Nodos de paradas animados -->
+                        <g>
+                            <circle class="dr-stop-ring" cx="72" cy="190" r="14" fill="#7fdbff" fill-opacity="0.24"/>
+                            <circle cx="72" cy="190" r="7" fill="#ffffff" stroke="#1a73e8" stroke-width="3"/>
+                            <circle class="dr-stop-ring dr-stop-ring--2" cx="222" cy="154" r="13" fill="#7fdbff" fill-opacity="0.22"/>
+                            <circle cx="222" cy="154" r="6" fill="#eaf7ff" stroke="#1a73e8" stroke-width="2.5"/>
+                            <circle class="dr-stop-ring dr-stop-ring--3" cx="378" cy="138" r="14" fill="#7fdbff" fill-opacity="0.24"/>
+                            <circle cx="378" cy="138" r="6.5" fill="#eaf7ff" stroke="#1a73e8" stroke-width="2.5"/>
+                            <circle class="dr-stop-ring dr-stop-ring--4" cx="568" cy="176" r="15" fill="#7fdbff" fill-opacity="0.28"/>
+                            <circle cx="568" cy="176" r="7.5" fill="#ffffff" stroke="#2d8cf0" stroke-width="3"/>
+                        </g>
+
+                        <!-- Etiquetas Origen / Destino en el HUD gráfico -->
+                        <g font-family="DM Sans, Segoe UI, sans-serif" font-size="11" font-weight="700" fill="#d9efff">
+                            <rect x="44" y="206" width="84" height="22" rx="11" fill="#07223e" stroke="#7fdbff" stroke-opacity="0.4"/>
+                            <text x="86" y="221" text-anchor="middle">ORIGEN</text>
+                            <rect x="502" y="138" width="94" height="22" rx="11" fill="#07223e" stroke="#7fdbff" stroke-opacity="0.4"/>
+                            <text x="549" y="153" text-anchor="middle">DESTINO</text>
+                        </g>
+
+                        <!-- Bus animándose sobre la ruta -->
+                        <g transform="translate(88 124)">
+                            <g class="dr-bus-unit">
+                                <rect x="0" y="0" width="72" height="28" rx="7" fill="#2d8cf0" stroke="#a6e6ff" stroke-width="1.4"/>
+                                <rect x="4" y="16" width="64" height="5" fill="#7fdbff" opacity="0.82"/>
+                                <rect x="7" y="5" width="13" height="9" rx="2" fill="#06192f"/>
+                                <rect x="23" y="5" width="13" height="9" rx="2" fill="#06192f"/>
+                                <rect x="39" y="5" width="13" height="9" rx="2" fill="#06192f"/>
+                                <path d="M55 5 H65 L68 14 H55 Z" fill="#06192f"/>
+                                <circle cx="17" cy="28" r="5.5" fill="#0c1726" stroke="#bcecff" stroke-width="2"/>
+                                <circle cx="54" cy="28" r="5.5" fill="#0c1726" stroke="#bcecff" stroke-width="2"/>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+
+                <div class="bt-stage-dock">
+                    <span><strong>Trazado operativo</strong> · Enfoca sentido</span>
+                    <div class="bt-stage-dock-pills" role="group" aria-label="Enfoque visual del trazado">
+                        <button type="button" class="bt-dock-chip is-active" data-route-dir-focus="all" aria-pressed="true">Completa</button>
+                        <button type="button" class="bt-dock-chip" data-route-dir-focus="ida" aria-pressed="false">Sentido Ida</button>
+                        <button type="button" class="bt-dock-chip" data-route-dir-focus="vuelta" aria-pressed="false">Sentido Vuelta</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </header>
+
+    <nav class="bt-subnav" aria-label="Ruta de navegación">
+        <div class="bt-breadcrumbs">
+            <a sec:authorize="isAuthenticated()" th:href="@{/dashboard}">Panel principal</a>
+            <a sec:authorize="!isAuthenticated()" th:href="@{/index_3_public}">Inicio</a>
+            <span aria-hidden="true">/</span>
+            <a th:href="@{/rutas}">Rutas disponibles</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" th:text="${ruta.nombre}">Detalle</span>
+        </div>
+        <div class="bt-subnav-meta">
+            <a class="bt-subnav-shortcut" th:href="@{/rutas}">
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al catálogo
+            </a>
+            <a sec:authorize="isAuthenticated()" class="bt-subnav-shortcut" th:href="@{/consultas}">
+                <i class="fas fa-bus" aria-hidden="true"></i> Ver buses
             </a>
         </div>
+    </nav>
 
-        <!-- Mensajes de alerta -->
-        <div th:if="${success}" class="alert alert-success">
-            <i class="fas fa-check-circle"></i>
+    <main class="bt-main">
+        <div th:if="${success}" class="dr-notice" style="margin-bottom:18px;">
+            <span class="dr-notice-icon" aria-hidden="true"><i class="fas fa-circle-check"></i></span>
             <span th:text="${success}">Operación exitosa</span>
         </div>
-        <div th:unless="${ruta.verificada}" class="alert alert-warning" role="note">
-            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
-            <strong>Información provisional, pendiente de verificación.</strong>
-            <span>Este recorrido se muestra como referencia y no está habilitado para planear viajes.</span>
+
+        <!-- 4 KPI Cards unificados -->
+        <section class="bt-kpi-grid" aria-label="Indicadores principales de la ruta">
+            <article class="bt-kpi-card">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Hora aproximada</small>
+                    <strong th:text="${ruta.horaAproximada} ?: '--:--'">08:00</strong>
+                    <span class="bt-kpi-sub">Frecuencia referencial del servicio</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">01</span>
+            </article>
+            <article class="bt-kpi-card bt-kpi-card--mid">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-bus-simple"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Buses asignados</small>
+                    <strong th:text="${#lists.size(ruta.buses)}">0</strong>
+                    <span class="bt-kpi-sub">Unidades operando esta línea</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">02</span>
+            </article>
+            <article class="bt-kpi-card bt-kpi-card--sky">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-map-pin"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Total de paradas</small>
+                    <strong th:text="${#lists.size(ruta.paradas)}">0</strong>
+                    <span class="bt-kpi-sub">Puntos de ascenso y descenso</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">03</span>
+            </article>
+            <article class="bt-kpi-card bt-kpi-card--deep">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-layer-group"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Barrios cubiertos</small>
+                    <strong th:text="${#lists.size(ruta.barrios)}">0</strong>
+                    <span class="bt-kpi-sub">Sectores urbanos conectados</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">04</span>
+            </article>
+        </section>
+
+        <!-- Notas de verificación, descripción y accesibilidad -->
+        <div class="dr-notice-stack">
+            <div th:unless="${ruta.verificada}" class="dr-notice" role="note">
+                <span class="dr-notice-icon" aria-hidden="true"><i class="fas fa-compass"></i></span>
+                <span>
+                    <strong>Información provisional, pendiente de verificación.</strong> Esta ruta conserva un recorrido de referencia hasta completar su validación operativa.
+                </span>
+            </div>
+
+            <div th:if="${not #strings.isEmpty(ruta.descripcion)}" class="dr-notice" role="note">
+                <span class="dr-notice-icon" aria-hidden="true"><i class="fas fa-circle-info"></i></span>
+                <div>
+                    <strong>Descripción operativa</strong><br>
+                    <span th:text="${ruta.descripcion}">Información del recorrido</span>
+                </div>
+            </div>
+
+            <div class="bt-card dr-accessibility-strip">
+                <span class="bt-pill bt-pill--navy"><i class="fas fa-wheelchair" aria-hidden="true"></i> Accesibilidad</span>
+                <span th:replace="~{fragments/accessibility :: status(${ruta.accesibleMovilidadReducida})}">Sin información</span>
+                <p th:if="${not #strings.isEmpty(ruta.observacionesAccesibilidad)}" th:text="${ruta.observacionesAccesibilidad}"></p>
+            </div>
         </div>
 
-        <!-- Detalle de la Ruta -->
-        <section class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h3 th:text="${ruta.nombre}">Nombre de la Ruta</h3>
+        <!-- Barrios que recorre -->
+        <section class="bt-section" aria-labelledby="barriosSectionTitle">
+            <div class="bt-section-heading">
+                <div>
+                    <p class="bt-kicker"><i class="fas fa-map-marker-alt" aria-hidden="true"></i> COBERTURA URBANA</p>
+                    <h2 id="barriosSectionTitle">Barrios por los que pasa el recorrido</h2>
                 </div>
-                <div class="card-body">
-                    <div class="d-flex flex-wrap flex-between mb-3">
-                        <div>
-                            <span th:if="${not ruta.verificada}" class="badge badge-warning">Pendiente de verificación</span>
-                            <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).ACTIVA and ruta.codigo != null and ruta.codigo.startsWith('TPC-')}" class="badge badge-success">Activa · referencia aportada</span>
-                            <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).ACTIVA and (ruta.codigo == null or !ruta.codigo.startsWith('TPC-'))}" class="badge badge-success">Activa · verificada</span>
-                            <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).INACTIVA}" class="badge badge-danger">Inactiva · verificada</span>
-                            <span th:if="${ruta.verificada and ruta.estado == T(com.proaula.aula.Entity.Ruta.Estado).SUSPENDIDA}" class="badge badge-warning">Suspendida · verificada</span>
-                        </div>
-                        <div class="d-flex gap-2">
-                            <button class="btn btn-primary js-print">
-                                <i class="fas fa-print"></i> Imprimir
-                            </button>
-                        </div>
-                    </div>
+                <span class="bt-count-pill">
+                    <strong th:text="${#lists.size(ruta.barrios)}">0</strong>
+                    <span>barrios</span>
+                </span>
+            </div>
 
-                    <!-- Información Principal -->
-                    <div class="dashboard-grid">
-                        <div class="stat-card">
-                            <div class="stat-icon primary">
-                                <i class="fas fa-clock"></i>
-                            </div>
-                            <div class="stat-content">
-                                <h4>Hora Aproximada</h4>
-                                <div class="stat-value" th:text="${ruta.horaAproximada}">08:00</div>
-                            </div>
-                        </div>
-                        
-                        <div class="stat-card">
-                            <div class="stat-icon success">
-                                <i class="fas fa-bus"></i>
-                            </div>
-                            <div class="stat-content">
-                                <h4>Total Buses</h4>
-                                <div class="stat-value" th:text="${#lists.size(ruta.buses)}">0</div>
-                            </div>
-                        </div>
-                        
-                        <div class="stat-card">
-                            <div class="stat-icon warning">
-                                <i class="fas fa-map-pin"></i>
-                            </div>
-                            <div class="stat-content">
-                                <h4>Total Paradas</h4>
-                                <div class="stat-value" th:text="${#lists.size(ruta.paradas)}">0</div>
-                            </div>
-                        </div>
-                        
-                        <div class="stat-card">
-                            <div class="stat-icon danger">
-                                <i class="fas fa-map-marker-alt"></i>
-                            </div>
-                            <div class="stat-content">
-                                <h4>Barrios</h4>
-                                <div class="stat-value" th:text="${#lists.size(ruta.barrios)}">0</div>
-                            </div>
-                        </div>
-                        <div th:if="${not #strings.isEmpty(ruta.descripcion)}" class="alert alert-info" role="note">
-                            <i class="fas fa-circle-info" aria-hidden="true"></i>
-                            <p th:text="${ruta.descripcion}">Información del recorrido</p>
-                        </div>
-                        <div class="accessibility-detail" aria-label="Accesibilidad de la ruta">
-                            <strong>Accesibilidad de la ruta:</strong>
-                            <span th:replace="~{fragments/accessibility :: status(${ruta.accesibleMovilidadReducida})}">Sin información</span>
-                            <p th:if="${not #strings.isEmpty(ruta.observacionesAccesibilidad)}"
-                               th:text="${ruta.observacionesAccesibilidad}"></p>
+            <div class="bt-card bt-card--rail dr-barrios-card">
+                <ol th:if="${not #lists.isEmpty(ruta.barrios)}" class="dr-barrios-trail">
+                    <th:block th:each="barrio, iterStat : ${ruta.barrios}">
+                        <li class="dr-barrio-chip">
+                            <span class="dr-barrio-step" th:text="${iterStat.count}">1</span>
+                            <span th:text="${barrio}">Barrio</span>
+                        </li>
+                        <li th:if="${!iterStat.last}" class="dr-barrio-arrow" aria-hidden="true">
+                            <i class="fas fa-chevron-right"></i>
+                        </li>
+                    </th:block>
+                </ol>
+                <div th:if="${#lists.isEmpty(ruta.barrios)}" class="dr-empty-inline">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i> No hay barrios registrados para esta ruta todavía.
+                </div>
+            </div>
+        </section>
+
+        <!-- Mapa Interactivo de Recorrido (Reemplaza el antiguo placeholder) -->
+        <section id="mapaRecorrido" class="bt-section" aria-labelledby="mapSectionTitle">
+            <div class="bt-section-heading">
+                <div>
+                    <p class="bt-kicker"><i class="fas fa-map" aria-hidden="true"></i> TRAZADO GEOGRÁFICO</p>
+                    <h2 id="mapSectionTitle">Recorrido interactivo en Cartagena</h2>
+                    <p>Visualiza la trayectoria georreferenciada, alterna por sentido o haz clic sobre una parada de la tabla para enfocarla.</p>
+                </div>
+            </div>
+
+            <div class="bt-card dr-map-card">
+                <div class="dr-map-toolbar">
+                    <div class="dr-map-controls" role="group" aria-label="Capas del mapa">
+                        <button type="button" class="dr-map-btn is-active" data-map-direction="all" aria-pressed="true">
+                            <i class="fas fa-layer-group" aria-hidden="true"></i> Todas
+                        </button>
+                        <button type="button" class="dr-map-btn" data-map-direction="ida" aria-pressed="false">
+                            <i class="fas fa-arrow-right" aria-hidden="true"></i> Ida
+                        </button>
+                        <button type="button" class="dr-map-btn" data-map-direction="vuelta" aria-pressed="false">
+                            <i class="fas fa-arrow-left" aria-hidden="true"></i> Vuelta
+                        </button>
+                        <button type="button" class="dr-map-btn" id="recenterRouteMapBtn">
+                            <i class="fas fa-crosshairs" aria-hidden="true"></i> Centrar ruta
+                        </button>
+                    </div>
+                    <span id="detalleRutaMapMeta" class="dr-map-meta">Cargando coordenadas de paradas...</span>
+                </div>
+
+                <div id="detalleRutaMap"
+                     class="dr-map-canvas"
+                     th:attr="data-route-id=${ruta.id}"
+                     role="region"
+                     aria-label="Mapa interactivo de paradas y trazado de la ruta"></div>
+
+                <div id="detalleRutaMapFallback" class="dr-map-fallback" hidden>
+                    <div class="dr-map-fallback-head">
+                        <strong><i class="fas fa-diagram-project" aria-hidden="true"></i> Esquema de secuencia de la ruta</strong>
+                        <span>Vista lineal sin conexión cartográfica</span>
+                    </div>
+                    <div class="dr-map-fallback-track">
+                        <div class="dr-fallback-node" th:each="barrio, iterStat : ${ruta.barrios}">
+                            <span th:text="${iterStat.count}">1</span>
+                            <div th:text="${barrio}">Sector</div>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- Barrios que Cubre -->
-        <section class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h3><i class="fas fa-map"></i> Barrios que Cubre</h3>
+        <!-- Buses Asignados -->
+        <section class="bt-section" aria-labelledby="fleetSectionTitle">
+            <div class="bt-section-heading">
+                <div>
+                    <p class="bt-kicker"><i class="fas fa-bus" aria-hidden="true"></i> FLOTA ASIGNADA</p>
+                    <h2 id="fleetSectionTitle">Unidades que operan esta ruta</h2>
                 </div>
-                <div class="card-body">
-                    <div th:if="${not #lists.isEmpty(ruta.barrios)}" class="d-flex flex-wrap">
-                        <span th:each="barrio : ${ruta.barrios}" class="badge badge-primary badge-sm" th:text="${barrio}">Barrio</span>
-                    </div>
-                    <div th:if="${#lists.isEmpty(ruta.barrios)}" class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
-                        No hay barrios registrados para esta ruta.
-                    </div>
-                </div>
+                <span class="bt-count-pill">
+                    <strong th:text="${#lists.size(ruta.buses)}">0</strong>
+                    <span>buses</span>
+                </span>
             </div>
-        </section>
 
-        <!-- Buses de la Ruta -->
-        <section class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h3><i class="fas fa-bus"></i> Buses Asignados</h3>
+            <div class="bt-card dr-table-card card-body">
+                <div class="dr-card-header">
+                    <h3><i class="fas fa-bus-simple" aria-hidden="true"></i> Buses registrados en la línea</h3>
+                    <a th:href="@{/consultas}" class="bt-subnav-shortcut">
+                        <i class="fas fa-up-right-from-square" aria-hidden="true"></i> Ir al directorio de buses
+                    </a>
                 </div>
-                <div class="card-body">
-                    <div th:if="${not #lists.isEmpty(ruta.buses)}" class="table-container">
-                        <table class="table">
+
+                <div th:if="${not #lists.isEmpty(ruta.buses)}" class="dr-direction-block">
+                    <div class="dr-table-wrap">
+                        <table class="dr-table">
                             <thead>
                                 <tr>
                                     <th>Placa</th>
                                     <th>Modelo</th>
                                     <th>Color</th>
-                                    <th>Conductor</th>
+                                    <th>Operador</th>
                                     <th>Estado</th>
                                     <th>Accesibilidad</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="bus : ${ruta.buses}">
-                                    <td>
-                                        <strong th:text="${bus.placa}">ABC-123</strong>
-                                    </td>
+                                    <td><span class="dr-plate-badge" th:text="${bus.placa}">ABC-123</span></td>
                                     <td th:text="${bus.modelo}">2020</td>
                                     <td th:text="${bus.color}">Azul</td>
                                     <td th:text="${bus.conductor}">Anónimo</td>
                                     <td>
-                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).ACTIVO}" class="badge badge-success">Activo</span>
-                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).MANTENIMIENTO}" class="badge badge-warning">En mantenimiento</span>
-                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).FUERA_SERVICIO}" class="badge badge-danger">Fuera de servicio</span>
+                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).ACTIVO}" class="bt-pill bt-pill--navy">Activo</span>
+                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).MANTENIMIENTO}" class="bt-pill bt-pill--sky">Mantenimiento</span>
+                                        <span th:if="${bus.estado == T(com.proaula.aula.Entity.Bus.Estado).FUERA_SERVICIO}" class="bt-pill bt-pill--soft">Fuera de servicio</span>
                                     </td>
                                     <td>
                                         <span th:replace="~{fragments/accessibility :: status(${bus.accesibleMovilidadReducida})}">Sin información</span>
@@ -173,23 +416,31 @@
                             </tbody>
                         </table>
                     </div>
-                    <div th:if="${#lists.isEmpty(ruta.buses)}" class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
-                        No hay buses asignados a esta ruta.
-                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(ruta.buses)}" class="dr-empty-inline">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i> No hay buses asignados a esta ruta actualmente.
                 </div>
             </div>
         </section>
 
-        <!-- Paradas por sentido -->
-        <section class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h3><i class="fas fa-map-marked-alt"></i> Paradas por sentido</h3>
+        <!-- Paradas por Sentido -->
+        <section class="bt-section" aria-labelledby="stopsSectionTitle">
+            <div class="bt-section-heading">
+                <div>
+                    <p class="bt-kicker"><i class="fas fa-signs-post" aria-hidden="true"></i> PARADAS POR SENTIDO</p>
+                    <h2 id="stopsSectionTitle">Paradas por sentido</h2>
                 </div>
-                <div class="card-body">
+                <span class="bt-count-pill">
+                    <strong th:text="${#lists.size(ruta.paradas)}">0</strong>
+                    <span>paradas</span>
+                </span>
+            </div>
+
+            <div class="bt-card dr-table-card card-body">
+                <div class="dr-filter-bar">
                     <label class="stop-accessibility-filter" for="stopAccessibilityFilter">
-                        Mostrar paradas:
+                        <span>Mostrar paradas:</span>
                         <select id="stopAccessibilityFilter">
                             <option value="all">Todas</option>
                             <option value="yes">Registradas como accesibles</option>
@@ -198,22 +449,36 @@
                         </select>
                     </label>
                     <output id="stopAccessibilityFilterStatus" class="accessibility-filter-status" role="status" aria-live="polite"></output>
-                    <div th:if="${not #lists.isEmpty(paradasIda)}" class="table-container">
-                        <h4>Ida <span th:if="${not ruta.verificada}" class="badge badge-warning">Secuencia provisional</span></h4>
-                        <table class="table">
+                </div>
+
+                <div th:if="${not #lists.isEmpty(paradasIda)}" class="dr-direction-block" data-stop-block="ida">
+                    <h4 class="dr-direction-title">
+                        <i class="fas fa-arrow-right-long" aria-hidden="true"></i>
+                        <span>Sentido Ida</span>
+                        <span th:if="${not ruta.verificada}" class="bt-pill bt-pill--sky">Secuencia referencial</span>
+                    </h4>
+                    <div class="dr-table-wrap">
+                        <table class="dr-table">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Nombre</th>
+                                    <th>Orden</th>
+                                    <th>Parada</th>
                                     <th>Barrio</th>
-                                    <th>Dirección o referencia</th>
+                                    <th>Referencia o dirección</th>
                                     <th>Accesibilidad</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="rutaParada : ${paradasIda}"
-                                    th:attr="data-accessibility-status=${rutaParada.parada.accesibleMovilidadReducida == null ? 'unknown' : (rutaParada.parada.accesibleMovilidadReducida ? 'yes' : 'no')}">
-                                    <td th:text="${rutaParada.orden}">1</td>
+                                    th:attr="data-accessibility-status=${rutaParada.parada.accesibleMovilidadReducida == null ? 'unknown' : (rutaParada.parada.accesibleMovilidadReducida ? 'yes' : 'no')},
+                                             data-stop-coord=${rutaParada.parada.latitud != null and rutaParada.parada.longitud != null},
+                                             data-stop-lat=${rutaParada.parada.latitud},
+                                             data-stop-lng=${rutaParada.parada.longitud},
+                                             data-stop-order=${rutaParada.orden},
+                                             data-stop-name=${rutaParada.parada.nombre},
+                                             data-stop-barrio=${rutaParada.parada.barrio},
+                                             data-stop-sentido='ida'">
+                                    <td><span class="dr-order-badge" th:text="${rutaParada.orden}">1</span></td>
                                     <td><strong th:text="${rutaParada.parada.nombre}">Parada 1</strong></td>
                                     <td th:text="${rutaParada.parada.barrio} ?: 'Sin barrio confirmado'">Barrio</td>
                                     <td th:text="${rutaParada.parada.direccion != null ? rutaParada.parada.direccion : (rutaParada.parada.referencia != null ? rutaParada.parada.referencia : 'Sin detalle registrado')}">Dirección o referencia</td>
@@ -226,22 +491,36 @@
                             </tbody>
                         </table>
                     </div>
-                    <div th:if="${not #lists.isEmpty(paradasVuelta)}" class="table-container">
-                        <h4>Vuelta <span th:if="${not ruta.verificada}" class="badge badge-warning">Secuencia provisional</span></h4>
-                        <table class="table">
+                </div>
+
+                <div th:if="${not #lists.isEmpty(paradasVuelta)}" class="dr-direction-block" data-stop-block="vuelta">
+                    <h4 class="dr-direction-title">
+                        <i class="fas fa-arrow-left-long" aria-hidden="true"></i>
+                        <span>Sentido Vuelta</span>
+                        <span th:if="${not ruta.verificada}" class="bt-pill bt-pill--sky">Secuencia referencial</span>
+                    </h4>
+                    <div class="dr-table-wrap">
+                        <table class="dr-table">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Nombre</th>
+                                    <th>Orden</th>
+                                    <th>Parada</th>
                                     <th>Barrio</th>
-                                    <th>Dirección o referencia</th>
+                                    <th>Referencia o dirección</th>
                                     <th>Accesibilidad</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="rutaParada : ${paradasVuelta}"
-                                    th:attr="data-accessibility-status=${rutaParada.parada.accesibleMovilidadReducida == null ? 'unknown' : (rutaParada.parada.accesibleMovilidadReducida ? 'yes' : 'no')}">
-                                    <td th:text="${rutaParada.orden}">1</td>
+                                    th:attr="data-accessibility-status=${rutaParada.parada.accesibleMovilidadReducida == null ? 'unknown' : (rutaParada.parada.accesibleMovilidadReducida ? 'yes' : 'no')},
+                                             data-stop-coord=${rutaParada.parada.latitud != null and rutaParada.parada.longitud != null},
+                                             data-stop-lat=${rutaParada.parada.latitud},
+                                             data-stop-lng=${rutaParada.parada.longitud},
+                                             data-stop-order=${rutaParada.orden},
+                                             data-stop-name=${rutaParada.parada.nombre},
+                                             data-stop-barrio=${rutaParada.parada.barrio},
+                                             data-stop-sentido='vuelta'">
+                                    <td><span class="dr-order-badge" th:text="${rutaParada.orden}">1</span></td>
                                     <td><strong th:text="${rutaParada.parada.nombre}">Parada 1</strong></td>
                                     <td th:text="${rutaParada.parada.barrio} ?: 'Sin barrio confirmado'">Barrio</td>
                                     <td th:text="${rutaParada.parada.direccion != null ? rutaParada.parada.direccion : (rutaParada.parada.referencia != null ? rutaParada.parada.referencia : 'Sin detalle registrado')}">Dirección o referencia</td>
@@ -254,22 +533,36 @@
                             </tbody>
                         </table>
                     </div>
-                    <div th:if="${#lists.isEmpty(paradasIda) and #lists.isEmpty(paradasVuelta) and not #lists.isEmpty(paradasRuta)}" class="table-container">
-                        <h4>Paradas registradas <span class="badge badge-warning">Sentido no especificado</span></h4>
-                        <table class="table">
+                </div>
+
+                <div th:if="${#lists.isEmpty(paradasIda) and #lists.isEmpty(paradasVuelta) and not #lists.isEmpty(paradasRuta)}" class="dr-direction-block">
+                    <h4 class="dr-direction-title">
+                        <i class="fas fa-location-dot" aria-hidden="true"></i>
+                        <span>Paradas registradas</span>
+                        <span class="bt-pill bt-pill--soft">Sentido no especificado</span>
+                    </h4>
+                    <div class="dr-table-wrap">
+                        <table class="dr-table">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Nombre</th>
+                                    <th>Orden</th>
+                                    <th>Parada</th>
                                     <th>Barrio</th>
-                                    <th>Dirección o referencia</th>
+                                    <th>Referencia o dirección</th>
                                     <th>Accesibilidad</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr th:each="parada, iterStat : ${paradasRuta}"
-                                    th:attr="data-accessibility-status=${parada.accesibleMovilidadReducida == null ? 'unknown' : (parada.accesibleMovilidadReducida ? 'yes' : 'no')}">
-                                    <td th:text="${parada.orden} ?: ${iterStat.count}">1</td>
+                                    th:attr="data-accessibility-status=${parada.accesibleMovilidadReducida == null ? 'unknown' : (parada.accesibleMovilidadReducida ? 'yes' : 'no')},
+                                             data-stop-coord=${parada.latitud != null and parada.longitud != null},
+                                             data-stop-lat=${parada.latitud},
+                                             data-stop-lng=${parada.longitud},
+                                             data-stop-order=${parada.orden != null ? parada.orden : iterStat.count},
+                                             data-stop-name=${parada.nombre},
+                                             data-stop-barrio=${parada.barrio},
+                                             data-stop-sentido='general'">
+                                    <td><span class="dr-order-badge" th:text="${parada.orden} ?: ${iterStat.count}">1</span></td>
                                     <td><strong th:text="${parada.nombre}">Parada 1</strong></td>
                                     <td th:text="${parada.barrio} ?: 'Sin barrio confirmado'">Barrio</td>
                                     <td th:text="${parada.direccion != null ? parada.direccion : (parada.referencia != null ? parada.referencia : 'Sin detalle registrado')}">Dirección o referencia</td>
@@ -282,45 +575,37 @@
                             </tbody>
                         </table>
                     </div>
-                    <div th:if="${#lists.isEmpty(paradasIda) and #lists.isEmpty(paradasVuelta) and #lists.isEmpty(paradasRuta)}" class="alert alert-info">
-                        <i class="fas fa-info-circle"></i>
-                        No hay paradas registradas para esta ruta.
-                    </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- Mapa (Placeholder) -->
-        <section class="section">
-            <div class="card">
-                <div class="card-header">
-                    <h3><i class="fas fa-map"></i> Recorrido en el Mapa</h3>
-                </div>
-                <div class="card-body">
-                    <div class="info-card">
-                        <i class="fas fa-map"></i>
-                        <h4 class="info-card-title">Mapa Interactivo</h4>
-                        <p class="info-card-text">Próximamente: Integración con Google Maps / Leaflet</p>
-                    </div>
+                <div th:if="${#lists.isEmpty(paradasIda) and #lists.isEmpty(paradasVuelta) and #lists.isEmpty(paradasRuta)}" class="dr-empty-inline">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i> No hay paradas registradas para esta ruta.
                 </div>
             </div>
         </section>
     </main>
 
-    <!-- Pie de página -->
-    <footer class="footer-dark">
-        <div class="container text-center">
-            <div class="mb-3">
-                <img th:src="@{/images/bustraker-logo-full.png}" alt="Logo Bustraker" class="footer-logo">
-                <h3 class="footer-title">Bustraker</h3>
-                <p class="info-card-text">Tu herramienta de gestión de rutas universitarias</p>
+    <footer class="bt-footer">
+        <div class="bt-footer-inner">
+            <a sec:authorize="isAuthenticated()" class="bt-footer-brand" th:href="@{/dashboard}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Ficha de Ruta</span>
+            </a>
+            <a sec:authorize="!isAuthenticated()" class="bt-footer-brand" th:href="@{/index_3_public}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Ficha de Ruta</span>
+            </a>
+            <span class="bt-footer-copy">Información detallada de trayectos, paradas y flota asignada.</span>
+            <div class="bt-footer-links">
+                <a class="bt-footer-link" th:href="@{/rutas}"><i class="fas fa-route" aria-hidden="true"></i> Catálogo de rutas</a>
+                <a sec:authorize="isAuthenticated()" class="bt-footer-link" th:href="@{/dashboard}"><i class="fas fa-house" aria-hidden="true"></i> Panel principal</a>
+                <a sec:authorize="!isAuthenticated()" class="bt-footer-link" th:href="@{/index_3_public}"><i class="fas fa-house" aria-hidden="true"></i> Inicio</a>
             </div>
-            <p class="footer-note">&copy; 2026 Bustraker. Todos los derechos reservados.</p>
         </div>
     </footer>
 
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
     <script th:src="@{/js/common.js}"></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
-    <script th:src="@{/js/detalle_ruta.js}"></script>
+    <script th:src="@{/js/detalle_ruta.js(v='ruta-detalle-unified-20261206-2')}" defer></script>
 </body>
 </html>

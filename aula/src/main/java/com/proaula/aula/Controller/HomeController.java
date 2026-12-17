@@ -1,17 +1,24 @@
 package com.proaula.aula.Controller;
 
 import org.springframework.stereotype.Controller;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.validation.BindingResult;
-import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.validation.BindingResult;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import com.proaula.aula.exception.AulaException;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
@@ -37,6 +44,7 @@ import com.proaula.aula.Service.ViajeService;
 
 @Controller
 public class HomeController {
+    private static final Logger log = LoggerFactory.getLogger(HomeController.class);
     private static final String MODEL_ATTR_USUARIO = "usuario";
     private static final String MODEL_ATTR_ERROR = "error";
     private static final String VIEW_REGISTRO_MEJORADO = "registro-mejorado";
@@ -202,6 +210,7 @@ public class HomeController {
         model.addAttribute("busesActivos", rutaService.countActiveBuses());
         model.addAttribute(MODEL_ATTR_CONTACTO_MENSAJE, new ContactoMensaje());
         model.addAttribute("favoritos", favoritoService.listar(username));
+        model.addAttribute("favoritosTitulo", "Tus favoritos");
         model.addAttribute("avisosFavoritos", avisoFavoritoService.listar(usuario.getId()));
         model.addAttribute("avisosFavoritosNoLeidos", avisoFavoritoService.contarNoLeidos(usuario.getId()));
         model.addAttribute("trayectosFavoritos", trayectoFavoritoService.listar(username));
@@ -230,19 +239,36 @@ public class HomeController {
     }
 
     @PostMapping("/contacto_usuario")
-    public String contactoUsuarioSubmit(@ModelAttribute ContactoMensajeDto contactoMensajeDto, Model model) {
-        ContactoMensaje contactoMensaje = new ContactoMensaje();
-        contactoMensaje.setNombre(contactoMensajeDto.getNombre());
-        contactoMensaje.setApellido(contactoMensajeDto.getApellido());
-        contactoMensaje.setTelefono(contactoMensajeDto.getTelefono());
-        contactoMensaje.setEmail(contactoMensajeDto.getEmail());
-        contactoMensaje.setMensaje(contactoMensajeDto.getMensaje());
-
-        contactoMensajeService.guardarMensaje(contactoMensaje);
-        model.addAttribute(MODEL_ATTR_MENSAJE, "Gracias por tu mensaje. Nos pondremos en contacto contigo pronto.");
-        model.addAttribute(MODEL_ATTR_CONTACTO_MENSAJE, new ContactoMensajeDto());
+    public String contactoUsuarioSubmit(@Valid @ModelAttribute(MODEL_ATTR_CONTACTO_MENSAJE) ContactoMensajeDto contactoMensajeDto,
+                                        BindingResult bindingResult,
+                                        Model model,
+                                        HttpServletResponse response) {
         model.addAttribute(MODEL_ATTR_USUARIO, new UsuarioFormDto());
+        if (bindingResult.hasErrors()) {
+            if (response != null) {
+                response.setStatus(HttpStatus.BAD_REQUEST.value());
+            }
+            model.addAttribute(MODEL_ATTR_ERROR, "Revisa los campos del formulario e ingresa un correo válido.");
+            return VIEW_USUARIO_CONTACTO;
+        }
+
+        try {
+            contactoMensajeService.guardarMensaje(contactoMensajeDto.toEntity());
+            model.addAttribute(MODEL_ATTR_MENSAJE, "Gracias por tu mensaje. Nos pondremos en contacto contigo pronto.");
+            model.addAttribute(MODEL_ATTR_CONTACTO_MENSAJE, new ContactoMensajeDto());
+        } catch (DataAccessException ex) {
+            log.error("Error guardando mensaje de contacto de usuario.", ex);
+            if (response != null) {
+                response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            }
+            model.addAttribute(MODEL_ATTR_ERROR, "No se pudo enviar tu mensaje en este momento. Inténtalo de nuevo.");
+        }
         return VIEW_USUARIO_CONTACTO;
+    }
+
+    @GetMapping("/tarifas")
+    public String tarifasYHorarios() {
+        return "Usuario/tarifas_Y_horarios";
     }
 
     @GetMapping("/viajar_public")
@@ -257,17 +283,29 @@ public class HomeController {
     }
 
     @PostMapping("/contacto_public")
-    public String contactoPublicPost(@ModelAttribute ContactoMensajeDto contactoMensajeDto, Model model) {
-        ContactoMensaje contactoMensaje = new ContactoMensaje();
-        contactoMensaje.setNombre(contactoMensajeDto.getNombre());
-        contactoMensaje.setApellido(contactoMensajeDto.getApellido());
-        contactoMensaje.setTelefono(contactoMensajeDto.getTelefono());
-        contactoMensaje.setEmail(contactoMensajeDto.getEmail());
-        contactoMensaje.setMensaje(contactoMensajeDto.getMensaje());
+    public String contactoPublicPost(@Valid @ModelAttribute(MODEL_ATTR_CONTACTO_MENSAJE) ContactoMensajeDto contactoMensajeDto,
+                                     BindingResult bindingResult,
+                                     Model model,
+                                     HttpServletResponse response) {
+        if (bindingResult.hasErrors()) {
+            if (response != null) {
+                response.setStatus(HttpStatus.BAD_REQUEST.value());
+            }
+            model.addAttribute(MODEL_ATTR_ERROR, "Por favor completa todos los campos del contacto con un correo válido.");
+            return VIEW_USUARIO_INDEX_3_PUBLIC;
+        }
 
-        contactoMensajeService.guardarMensaje(contactoMensaje);
-        model.addAttribute(MODEL_ATTR_MENSAJE, "Gracias por tu consulta. Nos pondremos en contacto pronto.");
-        model.addAttribute(MODEL_ATTR_CONTACTO_MENSAJE, new ContactoMensajeDto());
+        try {
+            contactoMensajeService.guardarMensaje(contactoMensajeDto.toEntity());
+            model.addAttribute(MODEL_ATTR_MENSAJE, "Gracias por tu consulta. Nos pondremos en contacto pronto.");
+            model.addAttribute(MODEL_ATTR_CONTACTO_MENSAJE, new ContactoMensajeDto());
+        } catch (DataAccessException ex) {
+            log.error("Error guardando mensaje de contacto público.", ex);
+            if (response != null) {
+                response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
+            }
+            model.addAttribute(MODEL_ATTR_ERROR, "No se pudo registrar tu consulta en este momento. Inténtalo de nuevo.");
+        }
         return VIEW_USUARIO_INDEX_3_PUBLIC;
     }
 
@@ -348,10 +386,16 @@ public class HomeController {
     }
 
     @PostMapping("/eliminar-usuario/{id}")
-    public String eliminarUsuario(@PathVariable Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttrs) {
+    public String eliminarUsuario(@PathVariable Long id,
+                                  Authentication authentication,
+                                  org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttrs) {
         Usuario u = usuarioService.getUsuarioById(id);
         if (u != null) {
-            if (usuarioService.hasRelatedRecords(id)) {
+            if (authentication != null && u.getUsername() != null
+                    && u.getUsername().equalsIgnoreCase(authentication.getName())) {
+                redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
+                    "No puedes eliminar tu propia cuenta mientras mantienes la sesión iniciada.");
+            } else if (usuarioService.hasRelatedRecords(id)) {
                 redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
                     "No se puede eliminar el usuario porque conserva historial o datos relacionados.");
             } else {
@@ -359,7 +403,7 @@ public class HomeController {
                 redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Usuario eliminado correctamente.");
             }
         } else {
-            redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Usuario no encontrado.");
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR, "Usuario no encontrado.");
         }
         return REDIRECT_GESTIONAR_USUARIOS;
     }
@@ -370,6 +414,11 @@ public class HomeController {
                                     Authentication authentication,
                                     Model model,
                                     org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttrs) {
+        if (usuarioForm.getId() == null) {
+            String view = gestionarUsuarios("", authentication, model);
+            model.addAttribute(MODEL_ATTR_ERROR, "Usuario no encontrado.");
+            return view;
+        }
         Usuario existente = usuarioService.getUsuarioById(usuarioForm.getId());
         if (existente == null) {
             String view = gestionarUsuarios("", authentication, model);
@@ -381,14 +430,18 @@ public class HomeController {
         datosActualizados.setNombres(usuarioForm.getNombres());
         datosActualizados.setApellidos(usuarioForm.getApellidos());
         datosActualizados.setEmail(usuarioForm.getEmail());
-        usuarioService.updateUsuario(existente.getId(), datosActualizados);
-
-        if (newPassword != null && !newPassword.trim().isEmpty()) {
-            usuarioService.changePassword(existente.getId(), newPassword);
+        try {
+            usuarioService.updateUsuarioWithOptionalPassword(existente.getId(), datosActualizados, newPassword);
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Usuario actualizado correctamente.");
+            return REDIRECT_GESTIONAR_USUARIOS;
+        } catch (IllegalArgumentException | AulaException ex) {
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR, ex.getMessage());
+            return "redirect:/editar-usuario/" + existente.getId();
+        } catch (DataIntegrityViolationException ex) {
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
+                "Ese correo electrónico ya pertenece a otra cuenta registrada.");
+            return "redirect:/editar-usuario/" + existente.getId();
         }
-
-        redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Usuario actualizado correctamente.");
-        return REDIRECT_GESTIONAR_USUARIOS;
     }
 
     @GetMapping("/reportes")
@@ -407,9 +460,9 @@ public class HomeController {
                     .toList();
         }
 
-        int totalBuses = todosLosBuses.size();
-        int totalUsuarios = usuarioService.getAllUsuarios().size();
-        int totalRutas = rutaService.getAllRutas().size();
+        long totalBuses = todosLosBuses.size();
+        long totalUsuarios = usuarioService.count();
+        long totalRutas = rutaService.count();
 
         model.addAttribute("totalBuses", totalBuses);
         model.addAttribute(MODEL_ATTR_BUSES, buses);
@@ -495,8 +548,17 @@ public class HomeController {
 
     @PostMapping("/eliminar_mensaje/{id}")
     public String eliminarMensaje(@PathVariable Long id, org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttrs) {
-        contactoMensajeService.deleteMensaje(id);
-        redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Mensaje eliminado correctamente.");
+        if (contactoMensajeService.getMensajeById(id) == null) {
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR, "No se encontró el mensaje solicitado.");
+            return "redirect:/mensajes_contacto";
+        }
+        try {
+            contactoMensajeService.deleteMensaje(id);
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Mensaje eliminado correctamente.");
+        } catch (DataAccessException ex) {
+            log.error("No se pudo eliminar el mensaje {}.", id, ex);
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR, "No se pudo eliminar el mensaje. Inténtalo nuevamente.");
+        }
         return "redirect:/mensajes_contacto";
     }
 

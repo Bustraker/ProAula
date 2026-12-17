@@ -10,7 +10,6 @@ import java.util.*;
 
 @RestController
 @RequestMapping("/api/barrios")
-@CrossOrigin(origins = "*")
 public class BarrioController {
     
     @Autowired
@@ -47,8 +46,17 @@ public class BarrioController {
      * POST /api/barrios/coordenadas
      * Body: ["centro", "la matuna", "nelson mandela"]
      */
+    private static final int MAX_COORDINATES_BATCH = 500;
+
     @PostMapping("/coordenadas")
-    public ResponseEntity<Map<String, double[]>> obtenerCoordenadas(@RequestBody List<String> nombresBarrios) {
+    public ResponseEntity<Map<String, double[]>> obtenerCoordenadas(
+            @RequestBody(required = false) List<String> nombresBarrios) {
+        if (nombresBarrios == null || nombresBarrios.isEmpty()) {
+            return ResponseEntity.ok(Map.of());
+        }
+        if (nombresBarrios.size() > MAX_COORDINATES_BATCH) {
+            return ResponseEntity.badRequest().build();
+        }
         Map<String, double[]> coordenadas = barrioService.obtenerCoordenadas(nombresBarrios);
         return ResponseEntity.ok(coordenadas);
     }

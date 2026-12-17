@@ -11,21 +11,28 @@
     <meta name="theme-color" content="#01315f">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Bustraker Usuario</title>
+    <title>Bustraker Usuario · Tus favoritos</title>
     <link rel="stylesheet" th:href="@{/css/style_dashboard.css}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
-    <link rel="stylesheet" th:href="@{/css/map-ui.css}">
-    <link rel="stylesheet" th:href="@{/css/accessibility.css}">
+    <link rel="stylesheet" th:href="@{/css/map-ui.css(v='trips-6')}">
+    <link rel="stylesheet" th:href="@{/css/accessibility.css(v='loading-branded-20261205-3')}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
+    <link rel="stylesheet" th:href="@{/css/dashboard-cartagena.css(v='cartagena-dashboard-20261203-4')}">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&amp;display=swap">
+    <link rel="stylesheet" th:href="@{/css/dashboard-immersive.css(v='cartagena-panel-nav-shared-20261206-6')}">
 </head>
-<body class="dashboard-page" data-accessibility-scope="user">
+<body class="dashboard-page dashboard-immersive" data-accessibility-scope="user">
     <th:block th:replace="~{Usuario/fragments/user-navigation :: header('dashboard')}"></th:block>
 
     <!-- Contenido principal -->
-    <main class="container">
+    <main class="container dashboard-experience">
+        <div id="sky" aria-hidden="true"></div>
+        <canvas id="c" aria-hidden="true"></canvas>
+        <div class="scrim" aria-hidden="true"></div>
+        <div id="lbs" role="navigation" aria-label="Zonas del mapa de Cartagena"></div>
         <div th:if="${success}" class="alert alert-success">
             <i class="fas fa-check-circle"></i>
             <span th:text="${success}">Operación exitosa</span>
@@ -35,136 +42,211 @@
             <span th:text="${error}">Ha ocurrido un error</span>
         </div>
 
-        <section class="section">
-            <div class="profile-header">
+        <section class="section dashboard-hero-section g hero on" data-at="0" data-until=".07"
+                 aria-label="Panel personal de movilidad">
+            <div class="profile-header sec rv">
                 <div class="hero-route-art" aria-hidden="true">
-                    <svg viewBox="0 0 640 220" focusable="false">
-                        <path class="route-track route-track--base" d="M18 164 C108 164 93 58 205 58 S315 176 405 130 490 42 622 42"></path>
-                        <path class="route-track route-track--glow" d="M18 164 C108 164 93 58 205 58 S315 176 405 130 490 42 622 42"></path>
-                        <circle class="route-stop route-stop--one" cx="205" cy="58" r="8"></circle>
-                        <circle class="route-stop route-stop--two" cx="405" cy="130" r="8"></circle>
-                        <circle class="route-stop route-stop--three" cx="622" cy="42" r="8"></circle>
-                        <g class="route-bus" transform="translate(24 139)">
-                            <rect x="0" y="0" width="40" height="24" rx="8"></rect>
-                            <path d="M8 7h24M9 13h8m5 0h9"></path>
-                            <circle cx="10" cy="26" r="3"></circle>
-                            <circle cx="30" cy="26" r="3"></circle>
+                    <svg viewBox="0 0 1600 680" focusable="false" preserveAspectRatio="xMidYMid slice">
+                        <defs>
+                            <linearGradient id="dashboard-scene-sky" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#11365a"></stop>
+                                <stop offset="0.55" stop-color="#26739a"></stop>
+                                <stop offset="1" stop-color="#e99463"></stop>
+                            </linearGradient>
+                            <linearGradient id="dashboard-scene-water" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#2788a1"></stop>
+                                <stop offset="1" stop-color="#0a3857"></stop>
+                            </linearGradient>
+                            <radialGradient id="dashboard-scene-sun-glow">
+                                <stop offset="0" stop-color="#ffd79a" stop-opacity="0.7"></stop>
+                                <stop offset="1" stop-color="#ffd79a" stop-opacity="0"></stop>
+                            </radialGradient>
+                            <pattern id="dashboard-scene-windows" width="32" height="34" patternUnits="userSpaceOnUse">
+                                <rect x="7" y="8" width="8" height="12" rx="2" fill="#f3c987" opacity="0.72"></rect>
+                                <rect x="21" y="8" width="6" height="12" rx="2" fill="#9bd1db" opacity="0.48"></rect>
+                            </pattern>
+                        </defs>
+                        <rect width="1600" height="680" fill="url(#dashboard-scene-sky)"></rect>
+                        <circle cx="1240" cy="172" r="168" fill="url(#dashboard-scene-sun-glow)"></circle>
+                        <circle cx="1240" cy="172" r="61" fill="#ffdda5" opacity="0.9"></circle>
+                        <g class="dashboard-scene-cloud" fill="#d9edf0" opacity="0.34">
+                            <ellipse cx="820" cy="155" rx="92" ry="22"></ellipse>
+                            <ellipse cx="855" cy="137" rx="44" ry="34"></ellipse>
+                            <ellipse cx="901" cy="153" rx="54" ry="24"></ellipse>
+                        </g>
+                        <path d="M0 356c195-70 318-43 492-17 166 25 297-52 461-26 174 28 292-29 647 6v179H0z"
+                              fill="#244f68" opacity="0.72"></path>
+                        <path d="M0 392c210-53 340-26 508 4 175 32 334-35 508-7 192 30 377-27 584 5v112H0z"
+                              fill="#26758a" opacity="0.86"></path>
+                        <rect x="0" y="418" width="1600" height="152" fill="url(#dashboard-scene-water)"></rect>
+                        <g class="dashboard-scene-city" opacity="0.93">
+                            <path d="M0 437v-83h92v-31h63v114zm146 0v-102h66v-45h87v147zm190 0V318h68v-28h95v147zm226 0V337h54v-72h82v172zm175 0V310h95v-42h72v169zm203 0V333h72v-63h85v167zm183 0V306h75v-39h94v170zm162 0V340h68v-52h75v149z"
+                                  fill="#173c57"></path>
+                            <path d="M15 437v-74h66v74zm158 0v-90h47v-35h67v125zm198 0V330h46v-20h68v127zm219 0V350h39v-66h59v153zm201 0V322h70v-37h52v152zm200 0V350h49v-50h61v137zm190 0V320h50v-29h70v146zm169 0V359h43v-42h51v120z"
+                                  fill="url(#dashboard-scene-windows)" opacity="0.68"></path>
+                        </g>
+                        <g class="dashboard-scene-clocktower">
+                            <path d="M1038 423V213h48v-53h46v53h51v210z" fill="#f1c88e"></path>
+                            <path d="M1025 220h170l-85-70z" fill="#a84f43"></path>
+                            <path d="M1049 248a60 60 0 0 1 120 0z" fill="#f6d5a1"></path>
+                            <circle cx="1109" cy="248" r="25" fill="#173c57"></circle>
+                            <path d="M1109 232v17l13 8" fill="none" stroke="#f8dca8" stroke-width="3" stroke-linecap="round"></path>
+                            <path d="M1062 312h18v37h-18zm86 0h18v37h-18z" fill="#173c57"></path>
+                            <path d="M1072 160v-32h18v32" fill="#f1c88e"></path>
+                        </g>
+                        <path d="M0 432h1600v26H0z" fill="#dba66e"></path>
+                        <path d="M0 458h1600v18H0z" fill="#9d604e"></path>
+                        <path d="M0 476h1600v7H0z" fill="#f1c48b" opacity="0.72"></path>
+                        <g class="dashboard-scene-waves" fill="none" stroke="#a8e1e9" stroke-linecap="round" opacity="0.5">
+                            <path d="M40 512h180m70 0h120m60 0h230m75 0h155m80 0h230m70 0h210"></path>
+                            <path d="M-30 542h125m70 0h215m64 0h150m80 0h240m80 0h190m72 0h170"></path>
+                        </g>
+                        <g class="dashboard-scene-palm" fill="none" stroke="#153c43" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1450 438c-7-94-16-166-31-230m31 230c-30-63-60-104-114-125m114 125c12-72 41-124 89-154m-89 154c42-44 83-63 136-62"
+                                  stroke-width="12"></path>
+                            <path d="M1419 208c-47-29-79-27-112-8m112 8c-18-49-46-69-82-78m82 78c23-49 49-66 87-68m-87 68c50-18 83-14 113 10"
+                                  stroke-width="8"></path>
+                        </g>
+                        <path d="M0 572h1600v108H0z" fill="#102b40"></path>
+                        <path d="M0 585h1600" stroke="#76919a" stroke-width="5" opacity="0.62"></path>
+                        <path d="M0 637h1600" stroke="#e1c48e" stroke-width="4" stroke-dasharray="48 40" opacity="0.72"></path>
+                        <g class="dashboard-scene-bus dashboard-scene-bus--one">
+                            <ellipse cx="103" cy="632" rx="80" ry="10" fill="#061827" opacity="0.56"></ellipse>
+                            <rect x="18" y="577" width="170" height="52" rx="14" fill="#f0b844"></rect>
+                            <path d="M30 588h56v22H30zm64 0h34v22H94zm42 0h38v22h-38z" fill="#163a57"></path>
+                            <path d="M17 614h172v9H17z" fill="#f8e6bf" opacity="0.92"></path>
+                            <circle cx="57" cy="632" r="12" fill="#071b2a" stroke="#bdd0d3" stroke-width="4"></circle>
+                            <circle cx="151" cy="632" r="12" fill="#071b2a" stroke="#bdd0d3" stroke-width="4"></circle>
+                            <rect x="171" y="611" width="13" height="5" rx="2" fill="#fff0b0"></rect>
+                        </g>
+                        <g class="dashboard-scene-bus dashboard-scene-bus--two">
+                            <ellipse cx="103" cy="632" rx="80" ry="10" fill="#061827" opacity="0.45"></ellipse>
+                            <rect x="18" y="577" width="170" height="52" rx="14" fill="#58a7c5"></rect>
+                            <path d="M30 588h56v22H30zm64 0h34v22H94zm42 0h38v22h-38z" fill="#163a57"></path>
+                            <path d="M17 614h172v9H17z" fill="#e1f1ef" opacity="0.9"></path>
+                            <circle cx="57" cy="632" r="12" fill="#071b2a" stroke="#bdd0d3" stroke-width="4"></circle>
+                            <circle cx="151" cy="632" r="12" fill="#071b2a" stroke="#bdd0d3" stroke-width="4"></circle>
                         </g>
                     </svg>
                 </div>
-                <div class="profile-avatar">
+                <div class="profile-avatar av rv" aria-hidden="true">
                     <i class="fas fa-user"></i>
                 </div>
-                <div class="profile-copy">
+                <div class="profile-copy rv">
                     <span class="profile-eyebrow"><i class="fas fa-sparkles"></i> Panel personal</span>
-                    <h1 class="profile-name" th:text="'¡Hola, ' + ${usuario.nombres} + '!'">¡Hola, Usuario!</h1>
+                    <h1 class="profile-name"
+                        th:text="'¡Hola, ' + ${usuario.nombres} + '!'"
+                        th:attr="aria-label=${'Hola, ' + usuario.nombres}">¡Hola, Usuario!</h1>
                     <p class="profile-email" th:text="${usuario.email}">usuario@email.com</p>
+                    <nav class="dashboard-hero-actions" aria-label="Accesos rápidos de movilidad">
+                        <a th:href="@{/rutas}" class="dashboard-hero-action dashboard-hero-action--primary btn p rv">
+                            <i class="fas fa-route" aria-hidden="true"></i> Explorar rutas
+                        </a>
+                        <a th:href="@{/viajar}" class="dashboard-hero-action btn rv">
+                            <i class="fas fa-location-arrow" aria-hidden="true"></i> Planear viaje
+                        </a>
+                        <button type="button" class="dashboard-hero-action btn btn-contact rv" id="openContactModalHero">
+                            <i class="fas fa-headset" aria-hidden="true"></i> Contactar soporte
+                        </button>
+                    </nav>
                 </div>
-                <button type="button" class="btn btn-contact" id="openContactModalHero">
-                    <i class="fas fa-headset"></i> Contactar soporte
-                </button>
             </div>
-        </section>
-
-        <section class="section">
-            <h2 class="mb-3"><i class="fas fa-chart-line"></i> Tu movilidad</h2>
-            <div class="dashboard-grid">
-                <div class="stat-card">
-                    <div class="stat-icon primary">
-                        <i class="fas fa-route"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h4>Rutas Disponibles</h4>
-                        <div class="stat-value" th:text="${totalRutas}">0</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon success">
-                        <i class="fas fa-ticket"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h4>Viajes Realizados</h4>
-                        <div class="stat-value" th:text="${viajesRealizados}">0</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon warning">
-                        <i class="fas fa-clock"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h4>Próximo Viaje</h4>
-                        <div class="stat-value" th:text="${proximoViaje}">--</div>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon danger">
-                        <i class="fas fa-bus"></i>
-                    </div>
-                    <div class="stat-content">
-                        <h4>Buses Activos</h4>
-                        <div class="stat-value" th:text="${busesActivos}">0</div>
-                    </div>
+            <div class="dashboard-route-ticker" aria-hidden="true">
+                <div class="dashboard-route-ticker__track">
+                    <span><i class="fas fa-route"></i> <strong th:text="${totalRutas}">0</strong> recorridos registrados</span>
+                    <b>◆</b>
+                    <span><i class="fas fa-bus"></i> <strong th:text="${busesActivos}">0</strong> buses activos</span>
+                    <b>◆</b>
+                    <span><i class="fas fa-location-dot"></i> Cartagena, Bolívar</span>
+                    <b>◆</b>
+                    <span><i class="fas fa-route"></i> <strong th:text="${totalRutas}">0</strong> recorridos registrados</span>
+                    <b>◆</b>
+                    <span><i class="fas fa-bus"></i> <strong th:text="${busesActivos}">0</strong> buses activos</span>
+                    <b>◆</b>
+                    <span><i class="fas fa-location-dot"></i> Cartagena, Bolívar</span>
+                    <b>◆</b>
                 </div>
             </div>
         </section>
+        <div id="dashboardScrollHint" class="hint">Desliza para explorar <span aria-hidden="true">↓</span></div>
 
-        <section class="section">
-            <div class="d-flex justify-between align-center mb-3">
-                <h2><i class="fas fa-map-location-dot"></i> Rutas disponibles</h2>
-                <a th:href="@{/rutas}" class="btn btn-outline btn-sm">
-                    Ver todas <i class="fas fa-arrow-right"></i>
-                </a>
+        <section class="section g pnl" data-at=".1" data-until=".33">
+            <div class="sec rv">
+                <h2>📈 Tu movilidad</h2>
+                <div class="tiles">
+                    <div class="tile rv" style="--i:1">
+                        <i aria-hidden="true"></i>
+                        <small>Rutas disponibles</small>
+                        <b class="stat-value" th:attr="data-n=${totalRutas}" th:text="${totalRutas}">0</b>
+                    </div>
+                    <div class="tile rv" style="--i:2">
+                        <i aria-hidden="true"></i>
+                        <small>Viajes realizados</small>
+                        <b class="stat-value" th:attr="data-n=${viajesRealizados}" th:text="${viajesRealizados}">0</b>
+                    </div>
+                    <div class="tile rv" style="--i:3">
+                        <i aria-hidden="true"></i>
+                        <small>Próximo viaje</small>
+                        <b class="stat-value" th:text="${proximoViaje}">--</b>
+                    </div>
+                    <div class="tile rv" style="--i:4">
+                        <i aria-hidden="true"></i>
+                        <small>Buses activos</small>
+                        <b class="stat-value" th:attr="data-n=${busesActivos}" th:text="${busesActivos}">0</b>
+                    </div>
+                </div>
             </div>
-            <div class="ruta-grid">
-                <div class="ruta-card" th:each="ruta : ${rutasPopulares}">
-                    <div class="ruta-card-header">
+        </section>
+
+        <section class="section g pnl" id="rutas-disponibles" data-at=".33" data-until=".6">
+            <div class="sec rv">
+                <h2>🗺️ Rutas disponibles
+                    <a th:href="@{/rutas}" class="btn">Ver todas <span aria-hidden="true">→</span></a>
+                </h2>
+                <div class="rts" id="rt">
+                    <article class="ruta-card rc rv" th:each="ruta, iter : ${rutasPopulares}"
+                             th:style="'--i:' + ${iter.count}">
                         <h3 th:text="${ruta.nombre}">Ruta Centro</h3>
-                    </div>
-                    <div class="ruta-card-body">
-                        <div class="ruta-info">
-                            <div class="ruta-info-item">
-                                <i class="fas fa-clock"></i>
-                                <span th:text="${ruta.horaAproximada}">08:00 AM</span>
-                            </div>
-                            <p>Consulta paradas, barrios y horarios en el detalle de esta ruta.</p>
+                        <p>
+                            <span th:text="${ruta.horaAproximada}">08:00 AM</span>
+                            · Consulta paradas, barrios y horarios en el detalle.
+                        </p>
+                        <div>
+                            <a th:href="@{/ruta/{id}(id=${ruta.id})}" class="btn p">Ver detalle</a>
+                            <span class="bd">Activa</span>
+                        </div>
+                    </article>
+                    <div th:if="${#lists.isEmpty(rutasPopulares)}" class="dashboard-empty-state em">
+                        <span aria-hidden="true">🛣️</span>
+                        <div>
+                            <h3>Aún no hay rutas disponibles</h3>
+                            <span>El listado se actualizará cuando se publiquen nuevas rutas.</span>
                         </div>
                     </div>
-                    <div class="ruta-card-footer">
-                        <a th:href="@{/ruta/{id}(id=${ruta.id})}" class="btn btn-primary btn-sm">
-                            Ver Detalle
-                        </a>
-                        <span class="badge badge-success">Activa</span>
-                    </div>
-                </div>
-                <div th:if="${#lists.isEmpty(rutasPopulares)}" class="dashboard-empty-state">
-                    <span class="empty-state-icon"><i class="fas fa-route"></i></span>
-                    <div>
-                        <h3>Aún no hay rutas disponibles</h3>
-                        <p>El listado se actualizará cuando se publiquen nuevas rutas.</p>
-                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="section" id="favoritos-section">
+        <section class="section g pnl" id="favoritos-section" data-at=".6" aria-label="Tus favoritos">
+            <div class="sec rv">
             <div class="d-flex justify-between align-center mb-3 favoritos-heading">
                 <div>
-                    <h2><i class="fas fa-star"></i> Tus favoritos</h2>
+                    <h2 th:text="${favoritosTitulo} ?: 'Tus favoritos'">⭐ Tus favoritos</h2>
                     <p class="favoritos-intro">Guarda tus rutas y paradas habituales para encontrarlas más rápido.</p>
                 </div>
-                <a th:href="@{/viajar}" class="btn btn-outline btn-sm">
-                    Explorar rutas <i class="fas fa-arrow-right"></i>
+                <a th:href="@{/viajar}" class="btn">
+                    Explorar rutas <span aria-hidden="true">→</span>
                 </a>
             </div>
-            <div class="favoritos-layout">
-                <section class="favoritos-panel" aria-labelledby="favoritosTitulo">
+            <div class="favoritos-layout sub">
+                <section class="favoritos-panel bx rv" aria-labelledby="favoritosTitulo">
                     <h3 id="favoritosTitulo">Rutas y paradas guardadas</h3>
-                    <div id="favoritosVacio" class="dashboard-empty-state favoritos-vacio"
+                    <div id="favoritosVacio" class="dashboard-empty-state favoritos-vacio em"
                          th:if="${#lists.isEmpty(favoritos)}">
-                        <span class="empty-state-icon"><i class="fas fa-bookmark"></i></span>
+                        <span aria-hidden="true">🔖</span>
                         <div>
                             <h3>Aún no tienes favoritos</h3>
-                            <p>En el planificador, usa la estrella para guardar una ruta o una parada.</p>
+                            <span>En el planificador, usa la estrella para guardar una ruta o una parada.</span>
                         </div>
                     </div>
                     <ul id="listaFavoritos" class="favoritos-lista" th:if="${not #lists.isEmpty(favoritos)}">
@@ -190,18 +272,18 @@
                     </ul>
                 </section>
 
-                <section class="favoritos-panel avisos-panel" aria-labelledby="avisosFavoritosTitulo">
+                <section class="favoritos-panel avisos-panel bx rv" aria-labelledby="avisosFavoritosTitulo">
                     <h3 id="avisosFavoritosTitulo">
                         Avisos de tus rutas
                         <span id="avisosFavoritosNoLeidos" class="avisos-contador"
                               th:if="${avisosFavoritosNoLeidos > 0}"
                               th:text="${avisosFavoritosNoLeidos}">0</span>
                     </h3>
-                    <div class="dashboard-empty-state favoritos-vacio" th:if="${#lists.isEmpty(avisosFavoritos)}">
-                        <span class="empty-state-icon"><i class="fas fa-bell"></i></span>
+                    <div class="dashboard-empty-state favoritos-vacio em" th:if="${#lists.isEmpty(avisosFavoritos)}">
+                        <span aria-hidden="true">🔔</span>
                         <div>
                             <h3>Sin avisos recientes</h3>
-                            <p>Te mostraremos aquí los incidentes y sus actualizaciones de tus rutas favoritas.</p>
+                            <span>Te mostraremos aquí los incidentes y sus actualizaciones de tus rutas favoritas.</span>
                         </div>
                     </div>
                     <ul class="avisos-lista" th:if="${not #lists.isEmpty(avisosFavoritos)}">
@@ -224,7 +306,7 @@
                     </ul>
                 </section>
             </div>
-            <section class="trayectos-guardados" aria-labelledby="trayectosGuardadosTitulo">
+            <section class="trayectos-guardados bx rv" aria-labelledby="trayectosGuardadosTitulo">
                 <div class="trayectos-guardados__cabecera">
                     <span class="trayectos-guardados__insignia" aria-hidden="true">
                         <i class="fas fa-route"></i>
@@ -237,12 +319,12 @@
                         Planificar <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
-                <div id="trayectosVacio" class="dashboard-empty-state favoritos-vacio"
+                <div id="trayectosVacio" class="dashboard-empty-state favoritos-vacio em"
                      th:if="${#lists.isEmpty(trayectosFavoritos)}">
-                    <span class="empty-state-icon"><i class="fas fa-map"></i></span>
+                    <span aria-hidden="true">🧭</span>
                     <div>
                         <h3>Aún no has guardado trayectos</h3>
-                        <p>Al llegar a tu destino podrás revisar el resumen y guardarlo aquí.</p>
+                        <span>Al llegar a tu destino podrás revisar el resumen y guardarlo aquí.</span>
                     </div>
                 </div>
                 <ul id="listaTrayectosFavoritos" class="trayectos-lista"
@@ -295,8 +377,18 @@
                     </li>
                 </ul>
             </section>
+            </div>
         </section>
 
+        <aside class="g hud" data-at=".1" aria-label="Explorando el mapa">
+            <div class="sec rv">
+                <small>Explorando el mapa</small>
+                <h2 id="zn">Cartagena</h2>
+                <p id="zd">Selecciona una zona para recorrer la ciudad.</p>
+                <div class="chips" id="ch"></div>
+            </div>
+        </aside>
+        <div class="spacer" aria-hidden="true"></div>
     </main>
 
     <div id="contactModal" class="modal-overlay" aria-hidden="true" hidden>
@@ -348,9 +440,11 @@
     <div id="srAudioAlert" role="alert" aria-live="assertive" class="sr-only"></div>
 
 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script th:src="@{/js/dashboard-immersive-scene.js(v='cartagena-panel-20261206-7')}"></script>
     <script th:src="@{/js/notifications-client.js(v='browser-voice-2')}"></script>
     <script th:src="@{/js/dashboard.js}"></script>
     <script th:src="@{/js/dashboard-favorites.js(v='trips-1')}"></script>
-    <script th:src="@{/js/accessibility.js}" defer></script>
+    <script th:src="@{/js/accessibility.js(v='loading-spinner-20261205-1')}" defer></script>
 </body>
 </html>

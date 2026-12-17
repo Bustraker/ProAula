@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Perfil de Usuario - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" th:href="@{/css/style_perfil.css}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
 </head>
 <body class="legacy-user-profile" data-accessibility-scope="user">
     <th:block th:replace="~{Usuario/fragments/user-navigation :: header('profile')}"></th:block>
@@ -20,7 +20,7 @@
         <div class="content-wrapper-inner">
             <div class="card">
                 <div class="card-header">
-                    <h3><i class="fas fa-user-edit"></i> Información de Perfil</h3>
+                    <h1 class="profile-tag"><i class="fas fa-user-edit" aria-hidden="true"></i> Tu perfil</h1>
                 </div>
                 <div class="card-body">
                     <!-- Ajuste de formulario: elimina duplicado de binding -->

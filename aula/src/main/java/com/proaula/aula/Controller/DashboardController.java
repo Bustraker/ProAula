@@ -63,6 +63,7 @@ public class DashboardController {
         model.addAttribute("buses", busService.getAllBuses()); // Para la sección de buses activos
         model.addAttribute("contactoMensaje", new ContactoMensaje());
         model.addAttribute("favoritos", favoritoService.listar(username));
+        model.addAttribute("favoritosTitulo", "Tus favoritos");
         model.addAttribute("avisosFavoritos", avisoFavoritoService.listar(usuario.getId()));
         model.addAttribute("avisosFavoritosNoLeidos", avisoFavoritoService.contarNoLeidos(usuario.getId()));
         model.addAttribute("trayectosFavoritos", trayectoFavoritoService.listar(username));
@@ -98,11 +99,11 @@ public class DashboardController {
         model.addAttribute("totalRutas", totalRutas);
         model.addAttribute("totalMensajes", totalMensajes);
         
-        // Carga actividad reciente
-        model.addAttribute("usuariosRecientes", usuarioService.getAllUsuarios());
-        model.addAttribute("rutasRecientes", rutaService.getAllRutas());
-        model.addAttribute("busesRecientes", busService.getAllBuses());
-        model.addAttribute("mensajesRecientes", contactoMensajeService.getAllMensajes());
+        // Carga actividad reciente acotada para evitar cargar miles de registros
+        model.addAttribute("usuariosRecientes", usuarioService.getRecentUsuarios(3));
+        model.addAttribute("rutasRecientes", rutaService.getRecentRutas(2));
+        model.addAttribute("busesRecientes", busService.getRecentBuses(2));
+        model.addAttribute("mensajesRecientes", contactoMensajeService.getRecentMensajes(2));
         
         return "Admin/index2";
     }

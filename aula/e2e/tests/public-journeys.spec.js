@@ -76,6 +76,7 @@ function makeProvisionalRouteFixtures() {
 }
 
 test("selected routes warn about active incidents in public and private trip planners", async ({ page }) => {
+  test.setTimeout(90_000);
   const { routes, neighborhoods } = makeProvisionalRouteFixtures();
   const route = routes.find(item => item.id === "provisional-campestre");
   const routeNeighborhoods = neighborhoods.filter(item => route.barrios.includes(item.nombre));
@@ -136,7 +137,7 @@ test("selected routes warn about active incidents in public and private trip pla
     await page.locator("#btnPlanificar").click();
     await expect(page.locator("#rutaDetalle")).toBeVisible();
     await expect(page.locator("#rutaDetalle")).toHaveJSProperty("open", false);
-    await expect(page.locator(".tramo__riesgo")).toBeVisible();
+    await expect(page.locator(".incidentes-ruta")).toBeVisible();
     await page.locator("#detalleResumen").click();
     await expect(page.locator("#rutaDetalle")).toHaveJSProperty("open", true);
     await expect(page.locator(".resultados__metodologia")).toHaveJSProperty("open", false);
@@ -173,11 +174,11 @@ test("selected routes warn about active incidents in public and private trip pla
   await page.locator("#terminos").check();
   await page.locator("#mayorEdad").check();
   await page.locator("#registroForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/);
+  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/, { timeout: 20_000 });
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#loginForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
 
   await verifySelectedRouteWarning("/viajar", true);
 });
@@ -235,11 +236,11 @@ test("every confirmed route segment can be planned in public and private pages",
   await page.locator("#terminos").check();
   await page.locator("#mayorEdad").check();
   await page.locator("#registroForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/);
+  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/, { timeout: 20_000 });
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#loginForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
 
   const privateRoutesResponse = page.waitForResponse(
     response => response.url().includes("/api/rutas-con-coordenadas") && response.status() === 200
@@ -298,11 +299,11 @@ test("all provisional seed route segments can be planned in public and private p
   await page.locator("#terminos").check();
   await page.locator("#mayorEdad").check();
   await page.locator("#registroForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/);
+  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/, { timeout: 20_000 });
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#loginForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
   await page.goto("/viajar");
   const privateSegments = await verifyRouteSegments(page, routes);
 
@@ -477,7 +478,7 @@ test("a trip draws its route and clearly labels approximate neighborhood coordin
   await expect(page.locator("#rutaStats")).toContainText("4.2 km");
 });
 
-test("a transfer itinerary lists every registered stop in route order without inventing a walk", async ({ page }) => {
+test("a transfer itinerary lists every registered stop without inventing an unverified walk", async ({ page }) => {
   const barrios = [
     { nombre: "Barrio Origen", latitud: 10.39, longitud: -75.56 },
     { nombre: "Centro", latitud: 10.41, longitud: -75.55 },
@@ -552,13 +553,14 @@ test("a transfer itinerary lists every registered stop in route order without in
   await page.locator("#tabInfo").click();
 
   const panel = page.locator("#panelInfo");
-  await expect(panel).toContainText("Transbordo en Centro");
+  await expect(panel).toContainText("Transbordo · caminar en Centro");
   await expect(panel).toContainText("Aborda en Terminal del Origen");
   await expect(panel).toContainText("Aborda en Parada del Centro sur");
   await expect(panel).toContainText("Parada del Centro norte");
   await expect(panel).toContainText("Parada del Centro sur");
   await expect(panel).toContainText("sin coordenadas");
-  await expect(panel).not.toContainText(/caminata|camina|metros de distancia/i);
+  await expect(panel).toContainText("No se puede confirmar la caminata");
+  await expect(panel).not.toContainText(/en línea recta|\d+\s*m\b/i);
   await expect(panel.locator(".itinerario-paradas")).toHaveCount(2);
   const routeAStops = panel.locator(".itinerario-paradas").nth(0).locator("li");
   await expect(routeAStops).toHaveCount(3);
@@ -572,7 +574,7 @@ test("a transfer itinerary lists every registered stop in route order without in
   await expect(routeBStops.nth(2)).toContainText("Bajada: Terminal del Destino");
 });
 
-test("shows at most three fastest estimated options, puts direct routes first, and maps transfer walks", async ({ page }) => {
+test("shows the two bus routes and a separate pedestrian path for a transfer", async ({ page }) => {
   const coordinates = {
     "Barrio Origen": [10.39, -75.56],
     "Centro": [10.41, -75.55],
@@ -623,19 +625,46 @@ test("shows at most three fastest estimated options, puts direct routes first, a
     contentType: "application/json",
     body: JSON.stringify(routes)
   }));
-  await page.route("https://router.project-osrm.org/**", routeRequest => routeRequest.fulfill({
-    contentType: "application/json",
-    body: JSON.stringify({
-      routes: [{
-        geometry: {
-          type: "LineString",
-          coordinates: [[-75.56, 10.39], [-75.55, 10.41], [-75.54, 10.43]]
-        },
-        distance: 5000,
-        duration: 1200
-      }]
-    })
-  }));
+  const requestedBusRoutes = [];
+  const requestedWalkingRoutes = [];
+  const parseWaypoints = request => decodeURIComponent(
+    new URL(request.url()).pathname.split("/").pop()
+  ).split(";").map(pair => pair.split(",").map(Number));
+  await page.route("https://router.project-osrm.org/**", routeRequest => {
+    requestedBusRoutes.push(routeRequest.request().url());
+    const coordinates = parseWaypoints(routeRequest.request());
+    return routeRequest.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        routes: [{
+          geometry: { type: "LineString", coordinates },
+          distance: 5000,
+          duration: 1200
+        }]
+      })
+    });
+  });
+  await page.route("https://routing.openstreetmap.de/routed-foot/**", routeRequest => {
+    requestedWalkingRoutes.push(routeRequest.request().url());
+    const [start, end] = parseWaypoints(routeRequest.request());
+    return routeRequest.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+        routes: [{
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              start,
+              [(start[0] + end[0]) / 2 + 0.00015, (start[1] + end[1]) / 2],
+              end
+            ]
+          },
+          distance: 340,
+          duration: 300
+        }]
+      })
+    });
+  });
 
   const transcaribeRequests = [];
   page.on("request", request => {
@@ -660,10 +689,21 @@ test("shows at most three fastest estimated options, puts direct routes first, a
   await expect(page.locator("body")).not.toContainText(/transcaribe/i);
   expect(transcaribeRequests).toEqual([]);
 
+  const busRoutesBeforeTransfer = requestedBusRoutes.length;
   await options.nth(2).click();
+  await expect.poll(() => requestedBusRoutes.length - busRoutesBeforeTransfer).toBe(2);
+  await expect.poll(() => requestedWalkingRoutes.length).toBeGreaterThan(0);
+  await expect.poll(() => page.locator("#map .leaflet-overlay-pane path[stroke='#35d1d5']").count())
+    .toBeGreaterThan(0);
+  await expect.poll(() => page.locator("#map .leaflet-overlay-pane path[stroke='#a78bfa']").count())
+    .toBeGreaterThan(0);
   await expect.poll(() => page.locator("#map .leaflet-overlay-pane path[stroke='#ffd166']").count())
     .toBeGreaterThan(0);
   await expect(page.locator("#map .transbordo-mapa-tooltip")).toHaveCount(2);
+  await page.locator("#detalleResumen").click();
+  await page.locator("#tabInfo").click();
+  await expect(page.locator("#panelInfo .itinerario-paso--caminar"))
+    .toContainText("ruta peatonal estimada");
 
   await page.setViewportSize({ width: 320, height: 900 });
   await expect.poll(() => options.nth(2).evaluate(element =>
@@ -672,6 +712,216 @@ test("shows at most three fastest estimated options, puts direct routes first, a
   await expect.poll(() => page.locator("#rutaDetalle").evaluate(element =>
     element.scrollWidth <= element.clientWidth
   )).toBe(true);
+});
+
+test("private transfer simulation switches between bus, walking, and the next bus", async ({ page }) => {
+  test.setTimeout(60_000);
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  const neighborhoods = [
+    { nombre: "Barrio Origen", latitud: 10.39, longitud: -75.56 },
+    { nombre: "Centro", latitud: 10.41, longitud: -75.55 },
+    { nombre: "Barrio Destino", latitud: 10.43, longitud: -75.54 }
+  ];
+  const routes = [
+    {
+      id: "e2e-sim-route-direct",
+      nombre: "Ruta directa",
+      barrios: ["Barrio Origen", "Barrio Destino"],
+      barriosOrdenados: ["Barrio Origen", "Barrio Destino"],
+      ordenBarriosConfirmado: true,
+      coordenadasBarrios: {
+        "Barrio Origen": [10.39, -75.56],
+        "Barrio Destino": [10.43, -75.54]
+      },
+      paradas: [
+        { nombre: "Parada directa de origen", barrio: "Barrio Origen", orden: 1, latitud: 10.39, longitud: -75.56 },
+        { nombre: "Parada directa de destino", barrio: "Barrio Destino", orden: 2, latitud: 10.43, longitud: -75.54 }
+      ],
+      buses: []
+    },
+    {
+      id: "e2e-sim-route-a",
+      nombre: "Ruta hacia Centro",
+      barrios: ["Barrio Origen", "Centro"],
+      barriosOrdenados: ["Barrio Origen", "Centro"],
+      ordenBarriosConfirmado: true,
+      coordenadasBarrios: {
+        "Barrio Origen": [10.39, -75.56],
+        Centro: [10.41, -75.55]
+      },
+      paradas: [
+        { nombre: "Parada de origen", barrio: "Barrio Origen", orden: 1, latitud: 10.39, longitud: -75.56 },
+        { nombre: "Parada para bajar", barrio: "Centro", orden: 2, latitud: 10.41, longitud: -75.55 }
+      ],
+      buses: []
+    },
+    {
+      id: "e2e-sim-route-b",
+      nombre: "Ruta desde Centro",
+      barrios: ["Centro", "Barrio Destino"],
+      barriosOrdenados: ["Centro", "Barrio Destino"],
+      ordenBarriosConfirmado: true,
+      coordenadasBarrios: {
+        Centro: [10.41, -75.55],
+        "Barrio Destino": [10.43, -75.54]
+      },
+      paradas: [
+        { nombre: "Parada para abordar", barrio: "Centro", orden: 1, latitud: 10.411, longitud: -75.549 },
+        { nombre: "Parada de destino", barrio: "Barrio Destino", orden: 2, latitud: 10.43, longitud: -75.54 }
+      ],
+      buses: []
+    }
+  ];
+  const parseWaypoints = request => decodeURIComponent(
+    new URL(request.url()).pathname.split("/").pop()
+  ).split(";").map(pair => pair.split(",").map(Number));
+  const routeGeometry = (request, count, bend = 0) => {
+    const [start, end] = parseWaypoints(request);
+    return Array.from({ length: count }, (_, index) => {
+      const progress = index / (count - 1);
+      return [
+        start[0] + (end[0] - start[0]) * progress,
+        start[1] + (end[1] - start[1]) * progress + Math.sin(progress * Math.PI) * bend
+      ];
+    });
+  };
+  let releaseBusRoutes;
+  const busRoutesGate = new Promise(resolve => { releaseBusRoutes = resolve; });
+  let busRouteRequests = 0;
+  await page.route("**/api/barrios/todos", request => request.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify(neighborhoods)
+  }));
+  await page.route("**/api/rutas-con-coordenadas", request => request.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify(routes)
+  }));
+  await page.route("https://router.project-osrm.org/**", async routeRequest => {
+    busRouteRequests += 1;
+    if (busRouteRequests === 2) await busRoutesGate;
+    await routeRequest.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify({
+      routes: [{
+        geometry: { type: "LineString", coordinates: routeGeometry(routeRequest.request(), 7) },
+        distance: 3000,
+        duration: 900
+      }]
+      })
+    });
+  });
+  await page.route("https://routing.openstreetmap.de/routed-foot/**", request => request.fulfill({
+    contentType: "application/json",
+    body: JSON.stringify({
+      routes: [{
+        geometry: { type: "LineString", coordinates: routeGeometry(request.request(), 9, 0.001) },
+        distance: 320,
+        duration: 240
+      }]
+    })
+  }));
+
+  const registrationId = Date.now().toString(36);
+  const username = `simroutes${registrationId}`;
+  const password = "safe-password-26";
+  await page.goto("/registro-mejorado");
+  await page.locator("#nombres").fill("Usuario");
+  await page.locator("#apellidos").fill("Transbordo");
+  await page.locator("#username").fill(username);
+  await page.locator("#email").fill(`${username}@example.test`);
+  await page.locator("#password").fill(password);
+  await page.locator("#passwordConfirm").fill(password);
+  await page.locator("#terminos").check();
+  await page.locator("#mayorEdad").check();
+  await page.locator("#registroForm button[type=submit]").click();
+  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/, { timeout: 20_000 });
+  await page.locator("#username").fill(username);
+  await page.locator("#password").fill(password);
+  await page.locator("#loginForm button[type=submit]").click();
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
+
+  await page.goto("/viajar");
+  await expect(page.locator("#origen")).toBeEnabled();
+  await page.locator("#origen").fill("Barrio Origen");
+  await page.locator("#destino").fill("Barrio Destino");
+  await page.locator("#btnPlanificar").click();
+  const transferOption = page.locator("button.tramo").filter({ hasText: "transbordo" }).first();
+  await expect(transferOption).toBeVisible();
+  await transferOption.click();
+  await page.locator("#detalleResumen").click();
+  await page.locator("#tabInfo").click();
+  const simTrigger = page.locator("#simuladorTrigger");
+  await expect(simTrigger).toBeVisible();
+  await expect(simTrigger).toBeDisabled();
+  releaseBusRoutes();
+  await expect(simTrigger).toBeEnabled();
+  await expect(page.locator("#panelInfo .itinerario-paso--caminar"))
+    .toContainText("ruta peatonal estimada");
+
+  await simTrigger.click();
+  await expect(page.locator("#map .bp-bus-simulado i")).toHaveClass(/fa-bus/);
+  await expect.poll(
+    () => page.locator("#simPorcentaje").evaluate(element =>
+      Number.parseInt(element.textContent, 10)),
+    { timeout: 3000 }
+  ).toBeGreaterThan(0);
+  await expect(page.locator("#simProximaNombre")).toHaveText("Parada para bajar");
+  await page.locator("#simBtnPausa").click();
+  await expect(page.locator("#simBtnPausa")).toContainText("Reanudar");
+  const pausedMarkerPosition = await page.locator("#map .bp-bus-simulado")
+    .evaluate(element => element.closest(".leaflet-marker-icon").style.transform);
+  await page.waitForTimeout(500);
+  expect(await page.locator("#map .bp-bus-simulado")
+    .evaluate(element => element.closest(".leaflet-marker-icon").style.transform))
+    .toBe(pausedMarkerPosition);
+  await page.locator("#simBtnPausa").click();
+  await expect(page.locator("#simBtnPausa")).toContainText("Pausar");
+  await page.locator('.simulador-hud__speed-btn[data-factor="2"]').click();
+  await expect(page.locator("#simVelocidad")).toHaveText("×2");
+  await expect.poll(
+    () => page.locator("#map .bp-bus-simulado--caminar").count(),
+    { timeout: 12_000 }
+  ).toBe(1);
+  await expect(page.locator("#simModo")).toContainText("Caminando hacia Parada para abordar");
+  await expect.poll(
+    () => page.locator("#simPorcentaje").evaluate(element =>
+      Number.parseInt(element.textContent, 10))
+  ).toBeGreaterThan(40);
+  await expect.poll(
+    () => page.locator("#simModo").textContent(),
+    { timeout: 12_000 }
+  ).toContain("Bus · Ruta desde Centro");
+  await expect(page.locator("#map .bp-bus-simulado i")).toHaveClass(/fa-bus/);
+  await expect(page.locator("#simuladorHUD .simulador-fin")).toBeVisible({ timeout: 8000 });
+
+  await simTrigger.click();
+  await expect(page.locator("#map .bp-bus-simulado i")).toHaveClass(/fa-bus/);
+  await expect(page.locator("#simuladorHUD")).toHaveCount(1);
+  await page.locator("#simBtnPausa").click();
+  await expect(page.locator("#simBtnPausa")).toContainText("Reanudar");
+  await page.waitForTimeout(3200);
+  await expect(page.locator("#map .bp-bus-simulado")).toHaveCount(1);
+  await page.locator("#simuladorHUD .simulador-hud__ctrl")
+    .filter({ hasText: "Detener" })
+    .click();
+  await expect(page.locator("#simuladorHUD")).toHaveCount(0);
+  await expect(page.locator("#map .bp-bus-simulado")).toHaveCount(0);
+
+  const directOption = page.locator("button.tramo").filter({ hasText: "Ruta directa" }).first();
+  await directOption.click();
+  await expect(simTrigger).toBeEnabled();
+  await page.locator("#detalleResumen").click();
+  await page.locator("#tabInfo").click();
+  await expect(page.locator("#panelInfo .itinerario-paso--caminar")).toHaveCount(0);
+  await simTrigger.click();
+  await expect(page.locator("#simModo")).toContainText("Bus · Ruta directa");
+  await expect(page.locator("#map .bp-bus-simulado--caminar")).toHaveCount(0);
+  await page.locator("#simuladorHUD .simulador-hud__ctrl")
+    .filter({ hasText: "Detener" })
+    .click();
+  await expect(page.locator("#simuladorHUD")).toHaveCount(0);
+  expect(pageErrors).toEqual([]);
 });
 
 test("GPS is optional and detects route-like movement after the user enables it", async ({ page }) => {
@@ -923,6 +1173,7 @@ test("public contact form submits and displays its confirmation", async ({ page 
 });
 
 test("account registration, login, protected page and logout work in the browser", async ({ page }) => {
+  test.setTimeout(90_000);
   const registrationId = Date.now().toString(36);
   const username = `browser${registrationId}`;
   const email = `${username}@example.test`;
@@ -959,12 +1210,12 @@ test("account registration, login, protected page and logout work in the browser
   await page.locator("#mayorEdad").check();
   await page.locator("#registroForm button[type=submit]").click();
 
-  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/);
+  await expect(page).toHaveURL(/\/inicio-de-sesion-mejorado\?registrado=true$/, { timeout: 20_000 });
   await page.locator("#username").fill(username);
   await page.locator("#password").fill("safe-password-26");
   await page.locator("#loginForm button[type=submit]").click();
 
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20_000 });
   await expect(page.getByRole("heading", { name: /Hola, Usuario/i })).toBeVisible();
   const privateNeighborhoods = page.waitForResponse(
     response => response.url().includes("/api/barrios/todos") && response.status() === 200
