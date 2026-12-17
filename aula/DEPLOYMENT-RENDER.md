@@ -40,7 +40,8 @@ instancia se reinicia. Redis se conserva como opcion para activar el estado comp
 
 En desarrollo y pruebas se conserva el almacenamiento en memoria y no se requiere Redis.
 Para usar predicciones en Render, configura `MODELS_API_BASE_URL` con una URL HTTPS del servicio de modelos y el
-mismo `MODELS_API_TOKEN` en los procesos Java y Python. El perfil `prod` no arranca si falta la URL o no usa HTTPS.
+mismo `MODELS_API_TOKEN` en los procesos Java y Python. El perfil `prod` puede arrancar sin el servicio de modelos si `MODELS_API_BASE_URL` no esta configurada.
+Si se configura, debe usar HTTPS; una URL HTTP no se acepta en produccion.
 En desarrollo local, `http://localhost:8000` es el valor predeterminado.
 Las cuentas de prueba locales estan desactivadas por defecto. Para habilitarlas, configura
 `DEMO_ACCOUNTS_ENABLED=true` y proporciona `DEMO_USER_PASSWORD`, `DEMO_ADMIN_PASSWORD` y `DEMO_ADMIN_CODE`

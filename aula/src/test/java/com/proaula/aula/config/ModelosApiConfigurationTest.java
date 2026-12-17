@@ -22,13 +22,13 @@ class ModelosApiConfigurationTest {
     }
 
     @Test
-    void rejectsMissingModelApiUrlInProduction() {
+    void permitsMissingModelApiUrlInProductionAsOptionalConfiguration() {
         MockEnvironment environment = productionEnvironment();
 
-        assertThatThrownBy(() -> configuration.modelosRestClient(
-            RestClient.builder(), "  ", environment))
-            .isInstanceOf(IllegalStateException.class)
-            .hasMessageContaining("obligatorio");
+        RestClient restClient = configuration.modelosRestClient(
+            RestClient.builder(), "  ", environment);
+
+        assertThat(restClient).isNotNull();
     }
 
     @Test
