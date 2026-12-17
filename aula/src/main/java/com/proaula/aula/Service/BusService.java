@@ -34,12 +34,63 @@ public class BusService {
         return busRepository.findAllWithDetails();
     }
 
+    /** Returns up to {@code limit} most recently registered buses for admin dashboard feeds. */
+    @Transactional(readOnly = true)
+    public List<Bus> getRecentBuses(int limit) {
+        int safeLimit = Math.max(1, limit);
+        return busRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(
+                0,
+                safeLimit,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("id"))
+            )
+        ).getContent();
+    }
+
     public Bus getBusById(Long id) {
         return busRepository.findByIdWithDetails(id).orElse(null);
     }
 
     public Bus saveBus(Bus bus) {
+        prepareForPersistence(bus);
         return busRepository.save(bus);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean existsByPlaca(String placa) {
+        String normalized = normalizePlaca(placa);
+        return normalized != null && busRepository.existsByPlacaIgnoreCase(normalized);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean existsByPlacaExcludingId(String placa, Long id) {
+        String normalized = normalizePlaca(placa);
+        if (normalized == null) {
+            return false;
+        }
+        return id == null
+            ? busRepository.existsByPlacaIgnoreCase(normalized)
+            : busRepository.existsByPlacaIgnoreCaseAndIdNot(normalized, id);
+    }
+
+    private void prepareForPersistence(Bus bus) {
+        if (bus == null) {
+            return;
+        }
+        if (bus.getPlaca() != null) {
+            bus.setPlaca(bus.getPlaca().trim());
+        }
+        if (bus.getModelo() != null) {
+            bus.setModelo(bus.getModelo().trim());
+        }
+    }
+
+    private String normalizePlaca(String placa) {
+        if (placa == null) {
+            return null;
+        }
+        String trimmed = placa.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     @Transactional(readOnly = true)
@@ -58,6 +109,7 @@ public class BusService {
 
     @Transactional
     public BusResponseDto saveBusResponse(Bus bus) {
+        prepareForPersistence(bus);
         return BusResponseDto.from(busRepository.save(bus));
     }
 

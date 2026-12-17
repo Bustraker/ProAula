@@ -63,6 +63,19 @@ public class RutaService {
         return rutas;
     }
 
+    /** Returns up to {@code limit} most recently registered routes for summary feeds. */
+    @Transactional(readOnly = true)
+    public List<Ruta> getRecentRutas(int limit) {
+        int safeLimit = Math.max(1, limit);
+        return rutaRepository.findAll(
+            org.springframework.data.domain.PageRequest.of(
+                0,
+                safeLimit,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Order.desc("id"))
+            )
+        ).getContent();
+    }
+
     @Transactional(readOnly = true)
     public List<Ruta> getRutasVerificadas() {
         List<Ruta> rutas = rutaRepository.findAllByVerificadaTrue();
@@ -85,6 +98,28 @@ public class RutaService {
     @Transactional(readOnly = true)
     public List<RutaParada> getParadasPorSentido(Long rutaId, RutaParada.Sentido sentido) {
         return rutaParadaRepository.findByRutaIdAndSentidoOrderByOrdenAsc(rutaId, sentido);
+    }
+
+    /** Loads ordered route-stop relations grouped by route and travel direction in one query. */
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, java.util.EnumMap<RutaParada.Sentido, List<RutaParada>>> getParadasAgrupadasPorRutas(
+            java.util.Collection<Long> rutaIds) {
+        java.util.Map<Long, java.util.EnumMap<RutaParada.Sentido, List<RutaParada>>> grouped =
+            new java.util.HashMap<>();
+        if (rutaIds == null || rutaIds.isEmpty()) {
+            return grouped;
+        }
+        for (RutaParada relation : rutaParadaRepository.findByRutaIdInOrderByRutaIdAscOrdenAsc(rutaIds)) {
+            if (relation.getRuta() == null || relation.getRuta().getId() == null) {
+                continue;
+            }
+            Long rutaId = relation.getRuta().getId();
+            java.util.EnumMap<RutaParada.Sentido, List<RutaParada>> bySentido = grouped.computeIfAbsent(
+                rutaId, ignored -> new java.util.EnumMap<>(RutaParada.Sentido.class));
+            bySentido.computeIfAbsent(relation.getSentido(), ignored -> new java.util.ArrayList<>())
+                .add(relation);
+        }
+        return grouped;
     }
 
     @Transactional(readOnly = true)
@@ -143,9 +178,7 @@ public class RutaService {
 
     @Transactional(readOnly = true)
     public long countActiveBuses() {
-        return rutaRepository.findAll().stream()
-            .mapToLong(ruta -> ruta.getBuses() != null ? ruta.getBuses().size() : 0)
-            .sum();
+        return busRepository.countByRutaIsNotNull();
     }
 
     public List<Ruta> findByBarrio(String barrio) {
