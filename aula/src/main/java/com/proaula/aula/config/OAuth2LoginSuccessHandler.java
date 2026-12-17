@@ -31,7 +31,7 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
                                      UsuarioService usuarioService,
                                      LegalConsentService legalConsentService) {
         this.jwtTokenProvider = jwtTokenProvider;
-        this.cookieMaxAgeSeconds = (int) (expirationMs / 1000);
+        this.cookieMaxAgeSeconds = Math.min(expirationMs / 1000, Integer.MAX_VALUE);
         this.cookieSecure = cookieSecure;
         this.usuarioService = usuarioService;
         this.legalConsentService = legalConsentService;

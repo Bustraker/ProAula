@@ -156,6 +156,26 @@ class CustomOAuth2UserServiceTest {
         assertThat(registeredUser.getValue().getApellidos()).isEqualTo("No especificado");
     }
 
+    @Test
+    void stopsTryingWhenUsernameCollisionsExceedTheConfiguredLimit() {
+        when(usuarioRepository.existsByUsernameIgnoreCase(any())).thenReturn(true);
+        OAuth2User user = oauth2User(Map.of(
+            "id", "google-user-id",
+            "sub", "google-user-id",
+            "email", "collision@example.test",
+            "email_verified", true
+        ));
+
+        assertThatThrownBy(() -> customOAuth2UserService.processOAuth2User(
+            userRequest("google"), user))
+            .isInstanceOf(OAuth2AuthenticationException.class)
+            .hasMessageContaining("nombre de usuario único");
+
+        verify(usuarioRepository, org.mockito.Mockito.times(100))
+            .existsByUsernameIgnoreCase(any());
+        verify(usuarioService, never()).register(any(Usuario.class));
+    }
+
     private OAuth2User oauth2User(Map<String, Object> attributes) {
         return new DefaultOAuth2User(
             List.of(new SimpleGrantedAuthority("ROLE_USER")),

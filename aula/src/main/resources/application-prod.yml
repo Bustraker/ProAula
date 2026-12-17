@@ -1,4 +1,14 @@
 spring:
+  thymeleaf:
+    cache: true
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          max-age: 7d
+          cache-public: true
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   data:
     redis:
       url: ${REDIS_URL:redis://localhost:6379}
@@ -15,6 +25,9 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
     hikari:
+      max-lifetime: 540000
+      keepalive-time: 120000
+      validation-timeout: 5000
       data-source-properties:
         sslMode: VERIFY_IDENTITY
   jpa:
@@ -27,7 +40,12 @@ management:
     redis:
       enabled: ${REDIS_ENABLED:false}
 server:
+  shutdown: graceful
   forward-headers-strategy: native
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json,application/geo+json,application/vnd.geo+json,image/svg+xml
   servlet:
     session:
       cookie:
@@ -38,7 +56,7 @@ app:
   synthetic-data:
     enabled: false
   models:
-    base-url: ${MODELS_API_BASE_URL:http://localhost:8000}
+    base-url: ${MODELS_API_BASE_URL:}
     api-token: ${MODELS_API_TOKEN:}
   shared-state:
     redis-enabled: ${REDIS_ENABLED:false}

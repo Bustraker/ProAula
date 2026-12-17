@@ -65,16 +65,8 @@ public class LocalDemoAccountsSeederService implements ApplicationRunner {
         ensureAccount(userUsername, userEmail, userPassword, "Usuario", "Demo", "ROLE_USER");
         ensureAccount(adminUsername, adminEmail, adminPassword, "Administrador", "Demo", "ROLE_ADMIN");
         adminCodeService.ensureDefaultAdminCodes(List.of(adminCode));
-        log.info("""
-            ================== CUENTAS DE PRUEBA LOCALES ==================
-            Usuario:       {}
-            Contrasena:    {}
-            Admin:         {}
-            Contrasena:    {}
-            Codigo ADMIN:  {}
-            Para iniciar como admin, verifica primero el codigo en /admin-login.
-            ================================================================
-            """, userUsername, userPassword, adminUsername, adminPassword, adminCode);
+        log.info("Cuentas de prueba locales listas para los usuarios {} y {}.",
+            userUsername, adminUsername);
     }
 
     private void ensureAccount(String username, String email, String password,

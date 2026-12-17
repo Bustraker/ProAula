@@ -23,6 +23,7 @@ import org.springframework.security.web.context.DelegatingSecurityContextReposit
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
 @EnableWebSecurity
@@ -34,25 +35,27 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final LegalConsentService legalConsentService;
     private final AuthenticationRateLimiter authenticationRateLimiter;
+    private final FormLoginAuditHandler formLoginAuditHandler;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           CustomOAuth2UserService customOAuth2UserService,
                           OAuth2LoginSuccessHandler oauth2LoginSuccessHandler,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
                           LegalConsentService legalConsentService,
-                          AuthenticationRateLimiter authenticationRateLimiter) {
+                          AuthenticationRateLimiter authenticationRateLimiter,
+                          FormLoginAuditHandler formLoginAuditHandler) {
         this.userDetailsService = userDetailsService;
         this.customOAuth2UserService = customOAuth2UserService;
         this.oauth2LoginSuccessHandler = oauth2LoginSuccessHandler;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.legalConsentService = legalConsentService;
         this.authenticationRateLimiter = authenticationRateLimiter;
+        this.formLoginAuditHandler = formLoginAuditHandler;
     }
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider(BCryptPasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService);
         authProvider.setPasswordEncoder(passwordEncoder);
         return authProvider;
     }
@@ -76,6 +79,12 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            .headers(headers -> headers
+                .referrerPolicy(referrer -> referrer
+                    .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(permissions -> permissions
+                    .policy("geolocation=(self), camera=(), microphone=()"))
+            )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED)
             )
@@ -141,8 +150,8 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/inicio-de-sesion-mejorado")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/dashboard", true)
-                .failureUrl("/inicio-de-sesion-mejorado?error=true")
+                .successHandler(formLoginAuditHandler)
+                .failureHandler(formLoginAuditHandler)
                 .permitAll()
             )
             .oauth2Login(oauth2 -> oauth2

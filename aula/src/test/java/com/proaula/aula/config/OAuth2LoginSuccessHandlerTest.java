@@ -114,4 +114,30 @@ class OAuth2LoginSuccessHandlerTest {
             org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.anyString(),
             org.mockito.ArgumentMatchers.any(LocalDateTime.class));
     }
+
+    @Test
+    void keepsLargeConfiguredTokenLifetimesWithoutNarrowingCookieAge() throws Exception {
+        long expirationMs = 2_147_483_648_000L;
+        JwtTokenProvider jwtTokenProvider = org.mockito.Mockito.mock(JwtTokenProvider.class);
+        UsuarioService usuarioService = org.mockito.Mockito.mock(UsuarioService.class);
+        LegalConsentService legalConsentService = org.mockito.Mockito.mock(LegalConsentService.class);
+        OAuth2LoginSuccessHandler handler = new OAuth2LoginSuccessHandler(
+            jwtTokenProvider, expirationMs, false, usuarioService, legalConsentService);
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_USER"));
+        var principal = new DefaultOAuth2User(authorities, Map.of("username", "oauthuser"), "username");
+        var authentication = new OAuth2AuthenticationToken(principal, authorities, "google");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.getSession(true).setAttribute("oauthLegalConsentVersion", LegalConsentService.CURRENT_VERSION);
+        request.getSession().setAttribute("oauthAdultConfirmed", Boolean.TRUE);
+        request.getSession().setAttribute("oauthConsentSource", "google");
+        request.getSession().setAttribute("oauthConsentAcceptedAt", LocalDateTime.now());
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        when(usuarioService.findByUsername("oauthuser")).thenReturn(new Usuario());
+        when(legalConsentService.hasCurrentConsent("oauthuser")).thenReturn(true);
+        when(jwtTokenProvider.generateToken(authentication)).thenReturn("signed-jwt");
+
+        handler.onAuthenticationSuccess(request, response, authentication);
+
+        assertThat(response.getHeader("Set-Cookie")).contains("Max-Age=2147483647");
+    }
 }

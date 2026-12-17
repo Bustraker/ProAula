@@ -8,7 +8,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.time.Duration;
 import java.io.IOException;
+import java.io.Serial;
+import java.io.Serializable;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.oauth2.client.userinfo.DefaultOAuth2UserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserRequest;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.core.GrantedAuthority;
@@ -34,6 +38,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestTemplate;
 
 import com.proaula.aula.Entity.Usuario;
@@ -47,6 +52,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     private static final String PROVIDER_GOOGLE = "google";
     private static final String PROVIDER_GITHUB = "github";
     private static final String ATTRIBUTE_EMAIL = "email";
+    private static final int MAX_USERNAME_GENERATION_ATTEMPTS = 100;
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioService usuarioService;
@@ -163,16 +169,19 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             prefix = "user" + prefix;
         }
 
-        String username;
-        int suffix = 0;
-        do {
+        for (int suffix = 0; suffix < MAX_USERNAME_GENERATION_ATTEMPTS; suffix++) {
             String suffixText = suffix == 0 ? "" : Integer.toString(suffix);
             int maxPrefixLength = 20 - suffixText.length();
             String truncatedPrefix = prefix.substring(0, Math.min(prefix.length(), maxPrefixLength));
-            username = truncatedPrefix + suffixText;
-            suffix++;
-        } while (usuarioRepository.existsByUsernameIgnoreCase(username));
-        return username;
+            String username = truncatedPrefix + suffixText;
+            if (!usuarioRepository.existsByUsernameIgnoreCase(username)) {
+                return username;
+            }
+        }
+        throw new OAuth2AuthenticationException(new OAuth2Error(
+            "username_generation_failed",
+            "No fue posible asignar un nombre de usuario único a la cuenta externa",
+            null));
     }
 
     private String getProviderEmail(OAuth2UserRequest userRequest, OAuth2User user, String registrationId) {
@@ -249,11 +258,14 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             HttpHeaders headers = new HttpHeaders();
             headers.setBearerAuth(userRequest.getAccessToken().getTokenValue());
             headers.setAccept(List.of(MediaType.APPLICATION_JSON));
-                ResponseEntity<String> response = new RestTemplate().exchange(
-                    "https://api.github.com/user/emails", HttpMethod.GET,
-                    new HttpEntity<>(headers), String.class);
-                String body = response.getBody();
-                if (body == null || body.isBlank()) {
+            SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+            requestFactory.setConnectTimeout(Duration.ofSeconds(3));
+            requestFactory.setReadTimeout(Duration.ofSeconds(5));
+            ResponseEntity<String> response = new RestTemplate(requestFactory).exchange(
+                "https://api.github.com/user/emails", HttpMethod.GET,
+                new HttpEntity<>(headers), String.class);
+            String body = response.getBody();
+            if (body == null || body.isBlank()) {
                 return null;
             }
             List<Map<String, Object>> emails = new ObjectMapper().readValue(
@@ -276,11 +288,14 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         }
     }
 
-    private static final class LocalOidcUser implements OidcUser {
+    static final class LocalOidcUser implements OidcUser, Serializable {
+        @Serial
+        private static final long serialVersionUID = 1L;
+
         private final OidcUser delegate;
         private final OAuth2User localUser;
 
-        private LocalOidcUser(OidcUser delegate, OAuth2User localUser) {
+        LocalOidcUser(OidcUser delegate, OAuth2User localUser) {
             this.delegate = delegate;
             this.localUser = localUser;
         }
