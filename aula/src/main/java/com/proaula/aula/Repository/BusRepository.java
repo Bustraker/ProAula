@@ -19,6 +19,12 @@ public interface BusRepository extends JpaRepository<Bus, Long> {
 
     long countByNivelOcupacionActual(Bus.NivelOcupacion nivelOcupacionActual);
 
+    @Query("SELECT b.estado, COUNT(b) FROM Bus b GROUP BY b.estado")
+    List<Object[]> contarPorEstado();
+
+    @Query("SELECT b.nivelOcupacionActual, COUNT(b) FROM Bus b GROUP BY b.nivelOcupacionActual")
+    List<Object[]> contarPorNivelOcupacionActual();
+
     @EntityGraph(attributePaths = {"ruta", "agencia"})
     @Query("SELECT b FROM Bus b")
     List<Bus> findAllWithDetails();
@@ -33,4 +39,10 @@ public interface BusRepository extends JpaRepository<Bus, Long> {
     int anonimizarConductores();
 
     boolean existsByRuta_Id(Long rutaId);
+
+    long countByRutaIsNotNull();
+
+    boolean existsByPlacaIgnoreCase(String placa);
+
+    boolean existsByPlacaIgnoreCaseAndIdNot(String placa, Long id);
 }
