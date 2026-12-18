@@ -52,7 +52,7 @@ class UsuarioControllerTest {
         user.setApellidos("Test");
 
         when(usuarioService.login("alice", "secret")).thenReturn(user);
-        when(jwtTokenProvider.generateTokenFromUsername(eq("alice"), anyCollection()))
+        when(jwtTokenProvider.generateTokenFromUsername(eq("alice"), anyCollection(), eq(0)))
             .thenReturn("jwt-token");
 
         ResponseEntity<Map<String, Object>> response =

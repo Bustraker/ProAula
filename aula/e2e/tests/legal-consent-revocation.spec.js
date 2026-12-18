@@ -11,7 +11,7 @@ test("revoking authorization closes the session and blocks protected pages", asy
   await submitAcceptedRegistration(page, username);
   await revokeConsent(page);
 
-  await expect(page.getByText(/Retiraste tu autorización de tratamiento de datos/))
+  await expect(page.getByText(/Retiraste tu autorización y se cerró tu sesión/))
     .toBeVisible();
 
   await page.goto("/dashboard");

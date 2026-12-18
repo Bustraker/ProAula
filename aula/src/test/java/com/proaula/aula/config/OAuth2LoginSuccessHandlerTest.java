@@ -43,7 +43,7 @@ class OAuth2LoginSuccessHandlerTest {
         usuario.setId(1L);
         when(usuarioService.findByUsername("oauthuser")).thenReturn(usuario);
 
-        when(jwtTokenProvider.generateToken(authentication)).thenReturn("signed-jwt");
+        when(jwtTokenProvider.generateToken(authentication, 0)).thenReturn("signed-jwt");
 
         handler.onAuthenticationSuccess(request, response, authentication);
 
@@ -51,7 +51,7 @@ class OAuth2LoginSuccessHandlerTest {
         Cookie jwtCookie = response.getCookie("JWT_TOKEN");
         assertThat(jwtCookie).isNotNull();
         assertThat(jwtCookie.getValue()).isEqualTo("signed-jwt");
-        verify(jwtTokenProvider).generateToken(authentication);
+        verify(jwtTokenProvider).generateToken(authentication, 0);
         verify(legalConsentService).recordAcceptance(
             usuario, LegalConsentService.CURRENT_VERSION, true, "OAUTH2", acceptedAt);
     }
@@ -103,7 +103,7 @@ class OAuth2LoginSuccessHandlerTest {
         usuario.setId(1L);
         when(usuarioService.findByUsername("oauthuser")).thenReturn(usuario);
         when(legalConsentService.hasCurrentConsent("oauthuser")).thenReturn(true);
-        when(jwtTokenProvider.generateToken(authentication)).thenReturn("signed-jwt");
+        when(jwtTokenProvider.generateToken(authentication, 0)).thenReturn("signed-jwt");
 
         handler.onAuthenticationSuccess(request, response, authentication);
 
@@ -134,7 +134,7 @@ class OAuth2LoginSuccessHandlerTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         when(usuarioService.findByUsername("oauthuser")).thenReturn(new Usuario());
         when(legalConsentService.hasCurrentConsent("oauthuser")).thenReturn(true);
-        when(jwtTokenProvider.generateToken(authentication)).thenReturn("signed-jwt");
+        when(jwtTokenProvider.generateToken(authentication, 0)).thenReturn("signed-jwt");
 
         handler.onAuthenticationSuccess(request, response, authentication);
 

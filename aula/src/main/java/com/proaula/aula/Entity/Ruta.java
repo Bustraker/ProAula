@@ -24,6 +24,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.EqualsAndHashCode;
 import lombok.ToString;
@@ -59,6 +60,10 @@ public class Ruta {
     @Column(nullable = false, length = 20)
     private Estado estado = Estado.ACTIVA;
 
+    @Pattern(
+        regexp = "^(?:#[0-9A-Fa-f]{6})?$",
+        message = "El color debe tener formato hexadecimal #RRGGBB."
+    )
     @Column(name = "color_hex", length = 7)
     private String colorHex = "#3498db";
 

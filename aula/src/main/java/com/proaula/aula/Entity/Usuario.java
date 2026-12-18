@@ -53,6 +53,13 @@ public class Usuario {
     @Column(nullable = false)
     private boolean emailVerified = true;
 
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 0;
+
+    public void incrementTokenVersion() {
+        this.tokenVersion++;
+    }
+
     @NotBlank(message = "Los nombres son obligatorios")
     private String nombres; // Agregado
     

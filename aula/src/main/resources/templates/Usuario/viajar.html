@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -9,19 +9,21 @@
     <meta name="_csrf" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
     <title>Planear viaje - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
     <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-    <link rel="stylesheet" th:href="@{/css/travel.css(v='route-results-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/map-ui.css(v='trips-5')}">
-    <link rel="stylesheet" th:href="@{/css/detail-pro.css(v='det-pro-3')}">
+    <link rel="stylesheet" th:href="@{/css/travel.css(v='trips-pro-20261217-1')}">
+    <link rel="stylesheet" th:href="@{/css/map-ui.css(v='trips-pro-20261217-1')}">
+    <link rel="stylesheet" th:href="@{/css/detail-pro.css(v='trips-pro-20261217-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
 </head>
 <body class="user-travel-page" data-accessibility-scope="user">
+    <span sec:authorize="isAuthenticated()"
+          th:attr="data-accessibility-user=${#authentication.name}" hidden></span>
     <div th:replace="~{fragments/accessibility :: controls}"></div>
     <div id="map" role="application" aria-label="Mapa de rutas de Cartagena"></div>
     <noscript><p class="sin-js">Esta página necesita JavaScript para mostrar el mapa y las rutas.</p></noscript>
@@ -29,9 +31,12 @@
     <main class="options-panel" aria-label="Consulta de rutas">
         <header class="panel-cab">
             <div class="panel-cab__titulo">
+                <a class="page-brand-link page-brand-link--panel" th:href="@{/dashboard}" aria-label="Bustraker, ir al panel">
+                    <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker">
+                </a>
                 <div class="panel-cab__eyebrow">
                     <span class="panel-kicker">RUTAS · CARTAGENA</span>
-                    <span class="travel-tier-badge"><i class="fas fa-sparkles" aria-hidden="true"></i> Privado</span>
+                    <span class="travel-tier-badge travel-tier-badge--private"><i class="fas fa-shield-halved" aria-hidden="true"></i> Suite Privada</span>
                 </div>
                 <h1><i class="fas fa-route" aria-hidden="true"></i> Planear viaje</h1>
             </div>
@@ -58,6 +63,23 @@
         </header>
 
         <div class="panel-cuerpo">
+            <div class="operativo-hud" aria-label="Resumen operativo del planificador privado">
+                <div class="hud-item">
+                    <span class="hud-label"><i class="fas fa-bus" aria-hidden="true"></i> Rutas</span>
+                    <strong id="privTelemetryRutas" class="hud-value">—</strong>
+                </div>
+                <span class="hud-divider" aria-hidden="true"></span>
+                <div class="hud-item">
+                    <span class="hud-label"><i class="fas fa-map" aria-hidden="true"></i> Barrios</span>
+                    <strong id="privTelemetryBarrios" class="hud-value">—</strong>
+                </div>
+                <span class="hud-divider" aria-hidden="true"></span>
+                <div class="hud-item">
+                    <span class="hud-label"><i class="fas fa-star" aria-hidden="true"></i> Guardados</span>
+                    <strong id="privTelemetryFavoritos" class="hud-value">—</strong>
+                </div>
+            </div>
+
             <details class="voice-settings">
                 <summary><i class="fas fa-sliders" aria-hidden="true"></i> Personalizar voz y sonido</summary>
                 <div class="voice-settings__body">
@@ -126,6 +148,8 @@
                     Ubicación opcional; úsala para ver referencias cercanas.
                 </output>
             </section>
+
+            <section id="panelFavoritosRapidos" class="quick-favs-dock" aria-label="Accesos rápidos y trayectos guardados" hidden></section>
 
             <details class="travel-disclosure weather-section travel-disclosure--weather" aria-labelledby="weatherTitle">
                 <summary class="travel-disclosure__summary">
@@ -229,7 +253,7 @@
             </details>
 
             <footer class="panel-pie">
-                El trazado y el tiempo son estimaciones en auto; pueden diferir del recorrido real de la buseta y no incluyen esperas ni tráfico.
+                Los trazados de bus son estimaciones por calles en auto, no el recorrido ni el tiempo real. La caminata usa datos cartográficos de OpenStreetMap cuando están disponibles; si no, se muestra solo un conector recto esquemático. Verifica las condiciones y accesibilidad.
             </footer>
         </div>
     </main>
@@ -252,9 +276,9 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
     <script th:src="@{/js/notifications-client.js(v='browser-voice-2')}"></script>
-    <script th:src="@{/js/map-base.js(v='map-polish-8')}"></script>
-    <script th:src="@{/js/map-weather.js(v='weather-3')}"></script>
-    <script th:src="@{/js/map-travel.js(v='trips-12')}"></script>
+    <script th:src="@{/js/map-base.js(v='trips-pro-20261217-1')}"></script>
+    <script th:src="@{/js/map-weather.js(v='weather-4')}"></script>
+    <script th:src="@{/js/map-travel.js(v='trips-pro-20261217-1')}"></script>
     <script th:src="@{/js/viajar.js}"></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>

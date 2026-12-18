@@ -41,10 +41,17 @@ public class RutaRestController {
             && authentication.isAuthenticated()
             && !(authentication instanceof AnonymousAuthenticationToken);
         List<Map<String, Object>> rutasConCoords = new ArrayList<>();
-        
-        rutaService.getRutasVerificadas().stream()
+        List<Ruta> rutasActivas = rutaService.getRutasVerificadas().stream()
             .filter(ruta -> ruta.getEstado() == Ruta.Estado.ACTIVA)
-            .forEach(ruta -> {
+            .toList();
+        List<Long> rutaIds = rutasActivas.stream()
+            .map(Ruta::getId)
+            .filter(id -> id != null)
+            .toList();
+        Map<Long, EnumMap<RutaParada.Sentido, List<RutaParada>>> paradasAgrupadas =
+            rutaService.getParadasAgrupadasPorRutas(rutaIds);
+
+        rutasActivas.forEach(ruta -> {
             Map<String, Object> mapa = new HashMap<>();
             mapa.put("id", ruta.getId());
             mapa.put(CAMPO_NOMBRE, ruta.getNombre());
@@ -81,9 +88,13 @@ public class RutaRestController {
             mapa.put("paradas", paradas);
             Map<RutaParada.Sentido, List<Map<String, Object>>> paradasPorSentido =
                 new EnumMap<>(RutaParada.Sentido.class);
+            EnumMap<RutaParada.Sentido, List<RutaParada>> relacionesDeRuta =
+                paradasAgrupadas != null && ruta.getId() != null ? paradasAgrupadas.get(ruta.getId()) : null;
             boolean tieneParadasPorSentido = false;
             for (RutaParada.Sentido sentido : RutaParada.Sentido.values()) {
-                List<RutaParada> relaciones = rutaService.getParadasPorSentido(ruta.getId(), sentido);
+                List<RutaParada> relaciones = relacionesDeRuta != null
+                    ? relacionesDeRuta.getOrDefault(sentido, List.of())
+                    : List.of();
                 tieneParadasPorSentido |= !relaciones.isEmpty();
                 List<Map<String, Object>> paradasDelSentido = relaciones.stream()
                     .filter(relacion -> relacion.getParada().getEstado() == Parada.Estado.ACTIVA)

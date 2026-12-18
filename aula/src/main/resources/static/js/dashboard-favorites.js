@@ -7,6 +7,18 @@
     var lista = document.getElementById('listaFavoritos');
     var listaTrayectos = document.getElementById('listaTrayectosFavoritos');
 
+    var FETCH_TIMEOUT_MS = 10000;
+
+    function fetchConTiempo(url, opciones) {
+        if (typeof AbortController !== 'function') {
+            return fetch(url, opciones);
+        }
+        var controller = new AbortController();
+        var timer = window.setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
+        var opts = Object.assign({}, opciones, { signal: controller.signal });
+        return fetch(url, opts).finally(function () { window.clearTimeout(timer); });
+    }
+
     function apiUrl(path) {
         var root = rootMeta ? rootMeta.content : '/';
         return root.replace(/\/$/, '') + path;
@@ -22,6 +34,7 @@
 
     function mensaje(texto, error) {
         var contenedor = document.getElementById('favoritos-section');
+        if (!contenedor) return;
         var salida = document.getElementById('favoritosFeedback');
         if (!salida) {
             salida = document.createElement('p');
@@ -37,7 +50,7 @@
     function actualizarListaVacia() {
         if (lista && lista.children.length) return;
         var panel = document.querySelector('#favoritos-section .favoritos-panel');
-        if (document.getElementById('favoritosVacio')) return;
+        if (!panel || document.getElementById('favoritosVacio')) return;
 
         var vacio = document.createElement('div');
         vacio.id = 'favoritosVacio';
@@ -66,7 +79,7 @@
         var id = boton.getAttribute('data-favorito-id');
         boton.disabled = true;
         try {
-            var respuesta = await fetch(apiUrl('/api/favoritos/' + encodeURIComponent(id)), {
+            var respuesta = await fetchConTiempo(apiUrl('/api/favoritos/' + encodeURIComponent(id)), {
                 method: 'DELETE',
                 credentials: 'same-origin',
                 headers: headers()
@@ -81,13 +94,16 @@
             mensaje('Se quitó el elemento de tus favoritos.');
         } catch (error) {
             boton.disabled = false;
-            mensaje(error.message || 'No se pudo quitar el favorito. Inténtalo nuevamente.', true);
+            mensaje(error && error.name === 'AbortError'
+                ? 'La operación tardó demasiado. Inténtalo nuevamente.'
+                : (error.message || 'No se pudo quitar el favorito. Inténtalo nuevamente.'), true);
         }
     }
 
     function actualizarTrayectosVacios() {
         if (listaTrayectos && listaTrayectos.children.length) return;
-        if (document.getElementById('trayectosVacio')) return;
+        var contenedorTrayectos = document.querySelector('.trayectos-guardados');
+        if (!contenedorTrayectos || document.getElementById('trayectosVacio')) return;
 
         var vacio = document.createElement('div');
         vacio.id = 'trayectosVacio';
@@ -107,7 +123,7 @@
         contenido.appendChild(descripcion);
         vacio.appendChild(icono);
         vacio.appendChild(contenido);
-        document.querySelector('.trayectos-guardados').appendChild(vacio);
+        contenedorTrayectos.appendChild(vacio);
         if (listaTrayectos) listaTrayectos.remove();
         listaTrayectos = null;
     }
@@ -116,7 +132,7 @@
         var id = boton.getAttribute('data-trayecto-id');
         boton.disabled = true;
         try {
-            var respuesta = await fetch(apiUrl('/api/favoritos/trayectos/' + encodeURIComponent(id)), {
+            var respuesta = await fetchConTiempo(apiUrl('/api/favoritos/trayectos/' + encodeURIComponent(id)), {
                 method: 'DELETE',
                 credentials: 'same-origin',
                 headers: headers()
@@ -136,7 +152,9 @@
             mensaje('Se quitó el trayecto de tus favoritos.');
         } catch (error) {
             boton.disabled = false;
-            mensaje(error.message || 'No se pudo quitar el trayecto. Inténtalo nuevamente.', true);
+            mensaje(error && error.name === 'AbortError'
+                ? 'La operación tardó demasiado. Inténtalo nuevamente.'
+                : (error.message || 'No se pudo quitar el trayecto. Inténtalo nuevamente.'), true);
         }
     }
 
@@ -155,7 +173,7 @@
         var id = boton.getAttribute('data-aviso-id');
         boton.disabled = true;
         try {
-            var respuesta = await fetch(apiUrl('/api/favoritos/notificaciones/' + encodeURIComponent(id) + '/leida'), {
+            var respuesta = await fetchConTiempo(apiUrl('/api/favoritos/notificaciones/' + encodeURIComponent(id) + '/leida'), {
                 method: 'PATCH',
                 credentials: 'same-origin',
                 headers: headers()
@@ -174,7 +192,9 @@
             actualizarContador();
         } catch (error) {
             boton.disabled = false;
-            mensaje(error.message || 'No se pudo actualizar el aviso. Inténtalo nuevamente.', true);
+            mensaje(error && error.name === 'AbortError'
+                ? 'La operación tardó demasiado. Inténtalo nuevamente.'
+                : (error.message || 'No se pudo actualizar el aviso. Inténtalo nuevamente.'), true);
         }
     }
 

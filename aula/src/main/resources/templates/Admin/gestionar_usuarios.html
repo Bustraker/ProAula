@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <meta name="description" content="Gestión de usuarios y administradores de Bustraker">
     <title>Gestión de usuarios - Bustraker Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin_usuarios.css(v='users-20261020-8')}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin_usuarios.css(v='users-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="admin-users" data-accessibility-scope="admin">
     <div class="users-shell">
@@ -24,13 +24,19 @@
         <main class="users-main">
             <header class="users-topbar">
                 <div class="users-breadcrumb">
-                    <span>Administración</span><i class="fas fa-chevron-right" aria-hidden="true"></i><strong>Usuarios</strong>
+                    <a th:href="@{/index_2}">Administración</a><i class="fas fa-chevron-right" aria-hidden="true"></i><strong>Usuarios</strong>
                 </div>
                 <a class="users-return" th:href="@{/index_2}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al panel</a>
             </header>
 
             <div class="users-content">
+                <nav th:if="${isAdminApprover == true}" class="legacy-context-nav users-context-nav" aria-label="Navegación de cuentas y control">
+                    <a class="is-active" aria-current="page" th:href="@{/gestionar-usuarios}"><i class="fas fa-users" aria-hidden="true"></i> Directorio de usuarios</a>
+                    <a th:href="@{/admin/solicitudes-codigo}"><i class="fas fa-user-shield" aria-hidden="true"></i> Solicitudes ADMIN</a>
+                    <a th:href="@{/admin/accesos}"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Registro de accesos</a>
+                </nav>
                 <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+                <div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
                 <div th:if="${warning}" class="alert alert-warning" role="status" th:text="${warning}"></div>
                 <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
                 <section class="users-intro" aria-labelledby="usersTitle">
@@ -200,7 +206,7 @@
                     <form class="users-search" method="get" th:action="@{/gestionar-usuarios}" role="search">
                         <label class="users-search__field" for="buscar">
                             <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                            <input type="search" id="buscar" name="buscar" th:value="${buscar}" placeholder="Nombre, correo, usuario o rol" autocomplete="off">
+                            <input type="search" id="buscar" name="buscar" th:value="${buscar}" placeholder="Nombre, correo, usuario o rol (/)" data-admin-search-focus autocomplete="off">
                         </label>
                         <button type="submit" class="users-button users-button--primary"><i class="fas fa-search" aria-hidden="true"></i> Buscar</button>
                         <a th:if="${buscar != null and !buscar.isEmpty()}" class="users-button users-button--quiet" th:href="@{/gestionar-usuarios}">Limpiar búsqueda</a>
@@ -230,7 +236,7 @@
                                         <td>
                                             <div class="users-row-actions">
                                                 <a class="users-icon-button users-icon-button--edit" th:href="@{/editar-usuario/{id}(id=${usuario.id})}" th:attr="aria-label='Editar ' + ${usuario.username}" title="Editar cuenta"><i class="fas fa-pen" aria-hidden="true"></i></a>
-                                                <form th:action="@{/eliminar-usuario/{id}(id=${usuario.id})}" method="post" th:attr="onsubmit='return confirm(&quot;¿Eliminar el acceso de ' + ${usuario.username} + '? Esta acción no se puede deshacer.&quot;);'">
+                                                <form th:action="@{/eliminar-usuario/{id}(id=${usuario.id})}" method="post" th:attr="data-confirm='¿Eliminar el acceso de ' + ${usuario.username} + '? Esta acción no se puede deshacer.'">
                                                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                                     <button type="submit" class="users-icon-button users-icon-button--delete" th:attr="aria-label='Eliminar ' + ${usuario.username}" title="Eliminar cuenta"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
                                                 </form>
@@ -267,7 +273,7 @@
                                         <td>
                                             <div class="users-row-actions">
                                                 <a class="users-icon-button users-icon-button--edit" th:href="@{/editar-usuario/{id}(id=${usuario.id})}" th:attr="aria-label='Editar ' + ${usuario.username}" title="Editar cuenta"><i class="fas fa-pen" aria-hidden="true"></i></a>
-                                                <form th:action="@{/eliminar-usuario/{id}(id=${usuario.id})}" method="post" th:attr="onsubmit='return confirm(&quot;¿Eliminar la cuenta de ' + ${usuario.username} + '? Esta acción no se puede deshacer.&quot;);'">
+                                                <form th:action="@{/eliminar-usuario/{id}(id=${usuario.id})}" method="post" th:attr="data-confirm='¿Eliminar la cuenta de ' + ${usuario.username} + '? Esta acción no se puede deshacer.'">
                                                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                                     <button type="submit" class="users-icon-button users-icon-button--delete" th:attr="aria-label='Eliminar ' + ${usuario.username}" title="Eliminar cuenta"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
                                                 </form>

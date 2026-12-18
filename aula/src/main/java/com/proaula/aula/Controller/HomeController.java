@@ -4,6 +4,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,7 @@ import com.proaula.aula.exception.AulaException;
 import java.util.List;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.nio.charset.StandardCharsets;
 
 import com.proaula.aula.Entity.Bus;
@@ -46,6 +48,8 @@ import com.proaula.aula.Service.ViajeService;
 public class HomeController {
     private static final Logger log = LoggerFactory.getLogger(HomeController.class);
     private static final String MODEL_ATTR_USUARIO = "usuario";
+    private static final Pattern NAME_PATTERN = Pattern.compile("^[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]*$");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
     private static final String MODEL_ATTR_ERROR = "error";
     private static final String VIEW_REGISTRO_MEJORADO = "registro-mejorado";
     private static final String ROLE_ADMIN = "ROLE_ADMIN";
@@ -124,6 +128,7 @@ public class HomeController {
                            @RequestParam(required = false) Boolean terminos,
                            @RequestParam(required = false) Boolean mayorEdad,
                            @RequestParam(required = false) String legalVersion,
+                           HttpServletResponse response,
                            Model model) {
         model.addAttribute("legalVersion", LegalConsentService.CURRENT_VERSION);
         if (bindingResult.hasErrors()) {
@@ -187,8 +192,17 @@ public class HomeController {
 
         usuario.setRole(ROLE_USER);
 
-        Usuario creado = usuarioService.register(usuario);
-        legalConsentService.recordAcceptance(creado, legalVersion, true, "REGISTRATION");
+        try {
+            Usuario creado = usuarioService.register(usuario);
+            legalConsentService.recordAcceptance(creado, legalVersion, true, "REGISTRATION");
+        } catch (DataIntegrityViolationException ex) {
+            if (response != null) {
+                response.setStatus(HttpStatus.CONFLICT.value());
+            }
+            model.addAttribute(MODEL_ATTR_ERROR, "El nombre de usuario o correo electrónico ya está registrado.");
+            model.addAttribute(MODEL_ATTR_USUARIO, usuarioForm);
+            return VIEW_REGISTRO_MEJORADO;
+        }
 
         return "redirect:/inicio-de-sesion-mejorado?registrado=true";
     }
@@ -374,11 +388,47 @@ public class HomeController {
         return valor != null && valor.toLowerCase(Locale.ROOT).contains(consultaNormalizada);
     }
 
+    private boolean isProtectedApproverAccount(Usuario target) {
+        return target != null && isApproverEmailValue(target.getEmail());
+    }
+
+    private boolean isApproverEmailValue(String email) {
+        return email != null && !email.isBlank()
+                && adminApproverEmail != null && !adminApproverEmail.isBlank()
+                && adminApproverEmail.trim().equalsIgnoreCase(email.trim());
+    }
+
+    private String validateAdminEditableName(String rawValue, String label) {
+        if (rawValue == null) {
+            return null;
+        }
+        String trimmed = rawValue.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 80 || !NAME_PATTERN.matcher(trimmed).matches()) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    private String validateAdminEditableEmail(String rawEmail) {
+        if (rawEmail == null) {
+            return null;
+        }
+        String trimmed = rawEmail.trim();
+        if (trimmed.isEmpty() || trimmed.length() > 254 || !EMAIL_PATTERN.matcher(trimmed).matches()) {
+            return null;
+        }
+        return trimmed;
+    }
+
     @GetMapping("/editar-usuario/{id}")
     public String editarUsuario(@PathVariable Long id, Authentication authentication, Model model) {
         Usuario usuario = usuarioService.getUsuarioById(id);
         if (usuario == null) {
             return REDIRECT_GESTIONAR_USUARIOS;
+        }
+        if (isProtectedApproverAccount(usuario) && !isConfiguredAdminApprover(authentication)) {
+            throw new AccessDeniedException(
+                "Solo el administrador aprobador configurado puede modificar esta cuenta.");
         }
         model.addAttribute("isAdminApprover", isConfiguredAdminApprover(authentication));
         model.addAttribute(MODEL_ATTR_USUARIO, usuario);
@@ -391,7 +441,14 @@ public class HomeController {
                                   org.springframework.web.servlet.mvc.support.RedirectAttributes redirectAttrs) {
         Usuario u = usuarioService.getUsuarioById(id);
         if (u != null) {
-            if (authentication != null && u.getUsername() != null
+            if (isProtectedApproverAccount(u)) {
+                if (!isConfiguredAdminApprover(authentication)) {
+                    throw new AccessDeniedException(
+                        "Solo el administrador aprobador configurado puede gestionar esta cuenta.");
+                }
+                redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
+                    "No puedes eliminar la cuenta del administrador aprobador configurado.");
+            } else if (authentication != null && u.getUsername() != null
                     && u.getUsername().equalsIgnoreCase(authentication.getName())) {
                 redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
                     "No puedes eliminar tu propia cuenta mientras mantienes la sesión iniciada.");
@@ -425,11 +482,31 @@ public class HomeController {
             model.addAttribute(MODEL_ATTR_ERROR, "Usuario no encontrado.");
             return view;
         }
+        boolean approverActor = isConfiguredAdminApprover(authentication);
+        if ((isProtectedApproverAccount(existente) || isApproverEmailValue(usuarioForm.getEmail()))
+                && !approverActor) {
+            throw new AccessDeniedException(
+                "Solo el administrador aprobador configurado puede modificar esta cuenta o asignar ese correo.");
+        }
+        if (isProtectedApproverAccount(existente) && !isApproverEmailValue(usuarioForm.getEmail())) {
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
+                "No puedes cambiar el correo de la cuenta aprobadora configurada.");
+            return "redirect:/editar-usuario/" + existente.getId();
+        }
+
+        String nombresLimpios = validateAdminEditableName(usuarioForm.getNombres(), "Los nombres");
+        String apellidosLimpios = validateAdminEditableName(usuarioForm.getApellidos(), "Los apellidos");
+        String emailLimpio = validateAdminEditableEmail(usuarioForm.getEmail());
+        if (nombresLimpios == null || apellidosLimpios == null || emailLimpio == null) {
+            redirectAttrs.addFlashAttribute(MODEL_ATTR_ERROR,
+                "Los nombres, apellidos y correo deben tener un formato válido.");
+            return "redirect:/editar-usuario/" + existente.getId();
+        }
 
         Usuario datosActualizados = new Usuario();
-        datosActualizados.setNombres(usuarioForm.getNombres());
-        datosActualizados.setApellidos(usuarioForm.getApellidos());
-        datosActualizados.setEmail(usuarioForm.getEmail());
+        datosActualizados.setNombres(nombresLimpios);
+        datosActualizados.setApellidos(apellidosLimpios);
+        datosActualizados.setEmail(emailLimpio);
         try {
             usuarioService.updateUsuarioWithOptionalPassword(existente.getId(), datosActualizados, newPassword);
             redirectAttrs.addFlashAttribute(MODEL_ATTR_MENSAJE, "Usuario actualizado correctamente.");

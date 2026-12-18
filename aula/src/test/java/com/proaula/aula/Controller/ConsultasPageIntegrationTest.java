@@ -151,7 +151,7 @@ class ConsultasPageIntegrationTest {
 
             assertThat(page)
                     .as("shared navigation on %s", path)
-                    .contains("user-site-header", "bustraker-logo-full.png",
+                    .contains("user-site-header", "bustraker-logo-definitivo.png",
                             "href=\"/dashboard\"", "href=\"/rutas\"", "href=\"/viajar\"",
                             "href=\"/consultas\"", "href=\"/historial\"",
                             "href=\"/contacto_usuario\"", "href=\"/perfil\"",
@@ -195,7 +195,7 @@ class ConsultasPageIntegrationTest {
                 .getContentAsString();
 
         assertThat(page)
-                .contains("user-site-header", "bustraker-logo-full.png",
+                .contains("user-site-header", "bustraker-logo-definitivo.png",
                         "href=\"/viajar_public\"", "href=\"/inicio-de-sesion-mejorado\"")
                 .doesNotContain("action=\"/logout\"", "href=\"/perfil\"");
     }

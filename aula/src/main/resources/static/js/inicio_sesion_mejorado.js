@@ -16,20 +16,20 @@ document.getElementById('loginForm')?.addEventListener('submit', function(e) {
     const submitBtn = this.querySelector('button[type="submit"]');
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Iniciando sesión...';
+        submitBtn.textContent = 'Iniciando sesión...';
     }
 });
 
 document.addEventListener('DOMContentLoaded', function() {
-    const card = document.querySelector('.card');
+    const card = document.querySelector('.card_animate-slideUp') || document.querySelector('.card');
     if (card) {
         card.style.opacity = '0';
-        card.style.transform = 'translateY(20px)';
+        card.style.transform = 'translateY(16px)';
         setTimeout(() => {
-            card.style.transition = 'all 0.4s ease';
+            card.style.transition = 'opacity 0.55s ease, transform 0.55s cubic-bezier(0.16, 1, 0.3, 1)';
             card.style.opacity = '1';
             card.style.transform = 'translateY(0)';
-        }, 100);
+        }, 60);
     }
 });
 
@@ -44,13 +44,10 @@ const inputs = document.querySelectorAll('#loginForm input');
 inputs.forEach(input => {
     input.addEventListener('input', () => {
         const label = document.querySelector(`label[for="${input.id}"]`);
-        const icon = label ? label.querySelector('i') : null;
-        if (input.checkValidity()) {
-            if (label) label.style.color = 'var(--success)';
-            if (icon) icon.style.color = 'var(--success)';
-        } else {
-            if (label) label.style.color = 'var(--gray-700)';
-            if (icon) icon.style.color = 'var(--gray-700)';
+        const isFilledValid = input.value.trim().length > 0 && input.checkValidity();
+        input.classList.toggle('is-valid', isFilledValid);
+        if (label) {
+            label.classList.toggle('is-valid', isFilledValid);
         }
     });
 });

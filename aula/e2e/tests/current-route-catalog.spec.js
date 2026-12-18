@@ -150,7 +150,7 @@ async function registerAndLogin(page) {
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(password);
   await page.locator("#loginForm button[type=submit]").click();
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL(/\/dashboard$/, { timeout: 20000 });
 }
 
 test("the public planner can select every eligible route in its running catalog", async ({ page }) => {

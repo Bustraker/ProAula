@@ -18,6 +18,8 @@ import java.util.stream.Collectors;
 @Component
 public class JwtTokenProvider {
 
+    private static final String CLAIM_TOKEN_VERSION = "ver";
+
     private final Key key;
     private final long expirationMs;
 
@@ -29,16 +31,28 @@ public class JwtTokenProvider {
     }
 
     public String generateToken(Authentication authentication) {
+        return generateToken(authentication, 0);
+    }
+
+    public String generateToken(Authentication authentication, int tokenVersion) {
         String username = authentication.getName();
         Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
-        return generateToken(username, authorities);
+        return generateToken(username, authorities, tokenVersion);
     }
 
     public String generateTokenFromUsername(String username, Collection<? extends GrantedAuthority> authorities) {
-        return generateToken(username, authorities);
+        return generateToken(username, authorities, 0);
     }
 
-    private String generateToken(String username, Collection<? extends GrantedAuthority> authorities) {
+    public String generateTokenFromUsername(String username,
+                                            Collection<? extends GrantedAuthority> authorities,
+                                            int tokenVersion) {
+        return generateToken(username, authorities, tokenVersion);
+    }
+
+    private String generateToken(String username,
+                                 Collection<? extends GrantedAuthority> authorities,
+                                 int tokenVersion) {
         String authoritiesString = authorities.stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.joining(","));
@@ -49,6 +63,7 @@ public class JwtTokenProvider {
         return Jwts.builder()
                 .setSubject(username)
                 .claim("roles", authoritiesString)
+                .claim(CLAIM_TOKEN_VERSION, tokenVersion)
                 .setIssuedAt(now)
                 .setExpiration(expiryDate)
                 .signWith(key, SignatureAlgorithm.HS256)
@@ -56,17 +71,27 @@ public class JwtTokenProvider {
     }
 
     public String getUsernameFromJwt(String token) {
-        Claims claims = Jwts.parserBuilder()
+        Claims claims = parseClaims(token);
+        return claims.getSubject();
+    }
+
+    public int getTokenVersionFromJwt(String token) {
+        Claims claims = parseClaims(token);
+        Number version = claims.get(CLAIM_TOKEN_VERSION, Number.class);
+        return version == null ? -1 : version.intValue();
+    }
+
+    private Claims parseClaims(String token) {
+        return Jwts.parserBuilder()
                 .setSigningKey(key)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
-        return claims.getSubject();
     }
 
     public boolean validateToken(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+            parseClaims(token);
             return true;
         } catch (Exception ex) {
             return false;

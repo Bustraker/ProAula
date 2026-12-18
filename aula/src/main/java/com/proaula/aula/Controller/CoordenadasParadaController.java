@@ -18,6 +18,8 @@ import jakarta.validation.Valid;
 
 @Controller
 public class CoordenadasParadaController {
+    private static final int MAX_OBSERVACIONES_LENGTH = 1000;
+
     private final ParadaCoordenadasService paradaCoordenadasService;
 
     public CoordenadasParadaController(ParadaCoordenadasService paradaCoordenadasService) {
@@ -58,6 +60,9 @@ public class CoordenadasParadaController {
             @RequestParam(value = "accesibleMovilidadReducida", required = false) Boolean accesible,
             @RequestParam(value = "observacionesAccesibilidad", required = false) String observaciones,
             RedirectAttributes redirectAttributes) {
+        if (observaciones != null && observaciones.trim().length() > MAX_OBSERVACIONES_LENGTH) {
+            return "redirect:/admin/coordenadas-paradas?error=datos";
+        }
         Parada parada = paradaCoordenadasService.actualizarAccesibilidad(id, accesible, observaciones).orElse(null);
         if (parada == null) {
             return "redirect:/admin/coordenadas-paradas?error=parada";

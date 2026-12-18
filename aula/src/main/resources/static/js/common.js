@@ -13,7 +13,20 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    if (!document.documentElement.dataset.btFormConfirmBound) {
+        document.documentElement.dataset.btFormConfirmBound = 'true';
+        document.addEventListener('submit', function(event) {
+            const form = event.target;
+            if (form && form.dataset && form.dataset.confirm) {
+                if (!confirm(form.dataset.confirm)) {
+                    event.preventDefault();
+                }
+            }
+        });
+    }
+
     document.querySelectorAll('[data-confirm]').forEach(element => {
+        if (element.tagName === 'FORM') return;
         element.addEventListener('click', function(event) {
             if (!confirm(this.dataset.confirm)) {
                 event.preventDefault();

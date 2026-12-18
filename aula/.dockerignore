@@ -8,3 +8,8 @@ target
 cookiejar.txt
 headers.txt
 test-final.log
+e2e
+scripts
+playwright-report
+test-results
+*.log

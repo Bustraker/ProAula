@@ -48,7 +48,8 @@ public class NotificationEmailService {
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, StandardCharsets.UTF_8.name());
             helper.setFrom(senderEmail, "Bustraker Cartagena");
             helper.setTo(destinatario);
-            helper.setSubject("🔔 " + (titulo != null ? titulo : "Aviso importante") + " · Bustraker");
+            String safeSubjectTitle = sanitizeHeaderValue(titulo != null ? titulo : "Aviso importante");
+            helper.setSubject("🔔 " + safeSubjectTitle + " · Bustraker");
 
             String htmlBody = construirPlantillaHtml(titulo, mensaje, tipo, nombreUsuario);
             helper.setText(htmlBody, true);
@@ -117,6 +118,14 @@ public class NotificationEmailService {
         sb.append("</body>\n");
         sb.append("</html>\n");
         return sb.toString();
+    }
+
+    private String sanitizeHeaderValue(String text) {
+        if (text == null) {
+            return "";
+        }
+        String sanitized = text.replaceAll("[\\r\\n\\p{Cntrl}]", " ").trim();
+        return sanitized.isEmpty() ? "Aviso importante" : sanitized;
     }
 
     private String escapeHtml(String text) {

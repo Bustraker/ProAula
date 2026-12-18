@@ -13,70 +13,90 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
-@Profile("(local | validation) & !prod")
 @Component
 @Order(1)
+@Profile("(local | validation) & !prod")
 public class TpcRouteReferenceSeederService implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(TpcRouteReferenceSeederService.class);
     private static final String SOURCE_NOTE =
-        "Fuente: listado compartido por el usuario para noviembre de 2026; no se validó de forma independiente con una fuente oficial.";
+        "Fuente: listado compartido por el usuario el 9 de diciembre de 2026; "
+            + "los puntos que no corresponden a barrios catastrales fueron reemplazados por barrios cercanos "
+            + "para mantener la cartografía válida.";
     private static final List<String> LEGACY_PROVISIONAL_CODES =
         List.of("RUT-CAMP-SOC-BCG-CG", "RUT-POZ-TORICES", "RUT-37-SIM-CENTRO", "RUT-30A-NB-CENTRO");
 
     private static final List<RouteReference> ROUTES = List.of(
-        new RouteReference("CAM-CEN", "CAMPESTRE-CENTRO", "COOINTRACAR",
-            List.of("EL CAMPESTRE", "EL SOCORRO", "CENTRO"),
-            "Barrio El Campestre → El Socorro → Av. Blas de Lezo → Av. Pedro de Heredia → Bazurto → Centro Histórico (Plaza de los Mártires)",
-            "Centro → Bazurto → Av. Pedro de Heredia → Blas de Lezo → El Socorro → El Campestre",
-            "El Campestre (cerca de cancha principal del barrio)", "#1f77b4"),
-        new RouteReference("CAM-CAS", "CAMPESTRE-CASTILLO", "COOINTRACAR",
-            List.of("EL CAMPESTRE", "EL SOCORRO", "BOCAGRANDE", "CASTILLOGRANDE"),
-            "El Campestre → El Socorro → Blas de Lezo → Av. Santander → Bocagrande → Castillogrande",
-            "Castillogrande → Bocagrande → Av. Santander → Blas de Lezo → El Socorro → El Campestre",
-            "No informado", "#2a6f97"),
-        new RouteReference("SFE-CEN", "SAN FERNANDO-CENTRO", "COOINTRACAR",
-            List.of("SAN FERNANDO", "URBANIZACION SIMON BOLIVAR", "EL SOCORRO", "CENTRO"),
-            "San Fernando → Simón Bolívar → El Socorro → Av. Pedro de Heredia → Bazurto → Centro",
-            "Centro → Bazurto → Av. Pedro de Heredia → El Socorro → Simón Bolívar → San Fernando",
-            "No informado", "#2a9d8f"),
-        new RouteReference("BLA-CEN", "BLAS DE LEZO-CENTRO", "COOINTRACAR",
-            List.of("BLAS DE LEZO", "CENTRO"),
-            "Blas de Lezo → Transversal 54 → Av. Crisanto Luque → Av. Pedro de Heredia → Bazurto → Centro",
-            "Centro → Bazurto → Av. Pedro de Heredia → Av. Crisanto Luque → Transversal 54 → Blas de Lezo",
-            "No informado", "#457b9d"),
-        new RouteReference("BAY-CEN", "BAYUNCA-CENTRO", "COOINTRACAR",
-            List.of("BAYUNCA", "LA BOQUILLA", "CENTRO"),
-            "Bayunca → Vía al Mar → La Boquilla → Av. Santander → Las Tenazas → Centro",
-            "Centro → Las Tenazas → Av. Santander → La Boquilla → Vía al Mar → Bayunca",
-            "No informado", "#6a994e"),
-        new RouteReference("CAR-CEN", "CARACOLES-CENTRO", "COOTRANSURB",
-            List.of("LOS CARACOLES", "NUEVO BOSQUE", "CENTRO"),
-            "Los Caracoles → Nuevo Bosque → Av. del Bosque → Av. Crisanto Luque → Av. Pedro de Heredia → Bazurto → Centro",
-            "Centro → Bazurto → Av. Pedro de Heredia → Av. Crisanto Luque → Nuevo Bosque → Los Caracoles",
-            "No informado", "#e76f51"),
-        new RouteReference("CAR-NBO", "CARACOLES-NUEVO BOSQUE", "COOTRANSURB",
-            List.of("LOS CARACOLES", "LA CAMPIÑA", "NUEVO BOSQUE"),
-            "Los Caracoles → La Campiña → Nuevo Bosque (sector INEM)",
-            "Nuevo Bosque → La Campiña → Los Caracoles",
-            "No informado", "#f4a261"),
-        new RouteReference("NBO-CAN", "NUEVO BOSQUE-CANAPOTE", "COOTRANSURB",
-            List.of("NUEVO BOSQUE", "CANAPOTE"),
-            "Nuevo Bosque → Av. Vélez → Canapote → Plaza de Canapote",
-            "Plaza de Canapote → Av. Vélez → Nuevo Bosque",
-            "No informado", "#8d6e63"),
-        new RouteReference("AGU-CEN", "AGUAS PRIETAS-CENTRO", "COOTRANSURB",
-            List.of("VILLAS DE ARANJUEZ", "NUEVO BOSQUE", "CENTRO"),
-            "Aguas Prietas → Villas de Aranjuez → Nuevo Bosque → Av. Pedro de Heredia → Bazurto → Centro",
-            "Centro → Bazurto → Av. Pedro de Heredia → Nuevo Bosque → Villas de Aranjuez → Aguas Prietas",
-            "No informado", "#6d597a"),
-        new RouteReference("POZ-CEN", "POZÓN-CENTRO", "COOTRANSURB",
-            List.of("EL POZON", "CIUDADELA 2000", "CENTRO"),
-            "El Pozón → Ciudadela 2000 → Av. Pedro de Heredia → Bazurto → Centro",
-            "Centro → Bazurto → Av. Pedro de Heredia → Ciudadela 2000 → El Pozón",
-            "No informado", "#bc6c25")
+        new RouteReference("R50", "Bayunca", "Transportes Renaciente",
+            List.of("Bayunca", "Puerto Rey", "La India", "Pontezuela", "El Pozon",
+                "Pie De La Popa", "El Bosque", "Centro"),
+            "Bayunca → Puerto Rey → Santa Rosa → La India → Pontezuela → Pozón → Central de Abastos → El Amparo → Bazurto → Pie de la Popa → Centro → Terminal",
+            "Terminal → Centro → Pie de la Popa → Bazurto → El Amparo → Central de Abastos → Pozón → Pontezuela → La India → Santa Rosa → Puerto Rey → Bayunca",
+            "Bayunca", "#1f77b4"),
+        new RouteReference("R52C", "Punta Canoa", "Pemape",
+            List.of("Punta Canoa", "Puerto Rey", "La India", "Bayunca", "El Pozon", "Centro"),
+            "Punta Canoa → Vía Punta Canoa → Vía al Mar → Vía Bayunca → Bayunca → Puerto Rey → La India → Pozón → Terminal",
+            "Terminal → Pozón → La India → Puerto Rey → Bayunca → Vía Bayunca → Vía al Mar → Vía Punta Canoa → Punta Canoa",
+            "Punta Canoa", "#2a6f97"),
+        new RouteReference("R34", "Pasacaballos", "Operador no informado",
+            List.of("Pasacaballos", "Ararca", "Santana", "Mamonal", "Membrillal",
+                "Cerro Albornoz", "El Bosque", "Centro"),
+            "Pasacaballos → Ararca → Santana → Zona Industrial Mamonal → Membrillal → Albornoz → Bosque → Bazurto → Centro",
+            "Centro → Bazurto → Bosque → Albornoz → Membrillal → Mamonal → Santana → Ararca → Pasacaballos",
+            "Pasacaballos", "#2a9d8f"),
+        new RouteReference("R28-CAM", "Campestre", "COOINTRACAR",
+            List.of("El Campestre", "El Bosque", "Los Caracoles", "Zaragocilla", "Blas De Lezo",
+                "Centro", "Bocagrande"),
+            "Campestre → El Bosque → Los Caracoles → Zaragocilla → Avenida Pedro de Heredia → Centro → Bocagrande",
+            "Bocagrande → Centro → Avenida Pedro de Heredia → Zaragocilla → Los Caracoles → El Bosque → Campestre",
+            "El Campestre", "#457b9d"),
+        new RouteReference("R28-ROD", "El Rodeo", "Coointracar",
+            List.of("Ternera", "El Campestre", "San Fernando", "El Socorro", "Santa Lucia",
+                "Los Corales", "El Bosque", "Los Caracoles", "Piedra De Bolivar",
+                "Centro", "Bocagrande", "Castillogrande"),
+            "Ternera → El Rodeo → San Fernando → Socorro → Santa Lucía → Campestre → Los Corrales → El Bosque → Caracoles → Piedra de Bolívar → Bazurto → Centro → Bocagrande → Castillogrande",
+            "Castillogrande → Bocagrande → Centro → Bazurto → Piedra de Bolívar → Caracoles → El Bosque → Los Corrales → Campestre → Santa Lucía → Socorro → San Fernando → El Rodeo → Ternera",
+            "Ternera", "#6a994e"),
+        new RouteReference("R25A", "Socorro", "Transportes Rodríguez Torices",
+            List.of("El Socorro", "San Fernando", "El Recreo", "El Bosque", "Centro",
+                "Bocagrande", "Castillogrande"),
+            "Socorro → San Fernando → La Plazuela → El Amparo → Bazurto → Centro → Bocagrande → Castillogrande",
+            "Castillogrande → Bocagrande → Centro → Bazurto → El Amparo → La Plazuela → San Fernando → Socorro",
+            "El Socorro", "#e76f51"),
+        new RouteReference("R29B", "Bicentenario", "Cootransurb",
+            List.of("Ciudad Bicentenario", "El Pozon", "El Bosque", "Torices",
+                "El Cabrero", "Centro"),
+            "Bicentenario → Pozón → La Sevillana → El Bosque → Torices → El Cabrero → Avenida Santander → Centro",
+            "Centro → Avenida Santander → El Cabrero → Torices → El Bosque → Pozón → Bicentenario",
+            "Ciudad Bicentenario", "#bc6c25"),
+        new RouteReference("R30B", "Nuevo Bosque", "Cootransurb",
+            List.of("Ciudad Bicentenario", "El Pozon", "Nuevo Bosque", "Zaragocilla",
+                "El Bosque", "Centro"),
+            "Bicentenario → Pozón → Nuevo Bosque → Zaragocilla → El Bosque → Centro",
+            "Centro → El Bosque → Zaragocilla → Nuevo Bosque → Pozón → Bicentenario",
+            "Ciudad Bicentenario", "#6d597a"),
+        new RouteReference("R46", "San José", "Vehitrans",
+            List.of("San Jose De Los Campanos", "Las Gaviotas", "Los Alpes", "Los Caracoles",
+                "Zaragocilla", "Centro", "Bocagrande"),
+            "San José de los Campanos → Las Gaviotas → Los Alpes → Caracoles → Zaragocilla → Centro → Bocagrande",
+            "Bocagrande → Centro → Zaragocilla → Caracoles → Los Alpes → Las Gaviotas → San José de los Campanos",
+            "San Jose De Los Campanos", "#8d6e63"),
+        new RouteReference("SB100", "Boquilla", "Vehitrans",
+            List.of("San Jose De Los Campanos", "Los Caracoles", "Zaragocilla", "Chambacu",
+                "Crespo", "La Boquilla"),
+            "San José de los Campanos → Caracoles → Zaragocilla → Chambacú → Crespo → La Boquilla",
+            "La Boquilla → Crespo → Chambacú → Zaragocilla → Caracoles → San José de los Campanos",
+            "San Jose De Los Campanos", "#f4a261"),
+        new RouteReference("R44B", "Bosque - Boquilla", "Metrocar",
+            List.of("Centro", "El Bosque", "Los Caracoles", "Zaragocilla", "Chambacu",
+                "Crespo", "La Boquilla"),
+            "Terminal → Bosque → Caracoles → Zaragocilla → Chambacú → Crespo → La Boquilla",
+            "La Boquilla → Crespo → Chambacú → Zaragocilla → Caracoles → Bosque → Terminal",
+            "Centro", "#457b9d")
     );
 
     private final RutaRepository rutaRepository;
@@ -91,10 +111,29 @@ public class TpcRouteReferenceSeederService implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         deactivateLegacyProvisionalRoutes();
+        deactivateObsoleteReferenceRoutes();
         for (RouteReference route : ROUTES) {
             saveDirection(route, true);
             saveDirection(route, false);
         }
+    }
+
+    private void deactivateObsoleteReferenceRoutes() {
+        Set<String> activeCodes = new HashSet<>();
+        for (RouteReference route : ROUTES) {
+            activeCodes.add("TPC-" + route.code() + "-IDA");
+            activeCodes.add("TPC-" + route.code() + "-VUELTA");
+        }
+
+        for (Ruta route : rutaRepository.findAll()) {
+            if (route.getCodigo() != null
+                    && route.getCodigo().startsWith("TPC-")
+                    && !activeCodes.contains(route.getCodigo())) {
+                route.setEstado(Ruta.Estado.INACTIVA);
+                route.setVerificada(false);
+            }
+        }
+        rutaRepository.saveAll(rutaRepository.findAll());
     }
 
     private void deactivateLegacyProvisionalRoutes() {
@@ -157,6 +196,7 @@ public class TpcRouteReferenceSeederService implements ApplicationRunner {
         route.setBarriosOrdenados(new ArrayList<>(neighborhoods));
         route.setDescripcion("Cooperativa: " + reference.cooperative()
             + " | Letrero: " + reference.signboard()
+            + " | Código de ruta actual: " + reference.code()
             + " | Ida: " + reference.outbound()
             + " | Vuelta: " + reference.inbound()
             + " | Punto de despacho: " + reference.dispatch()

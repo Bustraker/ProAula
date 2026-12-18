@@ -495,3 +495,21 @@ body.fleet-editor-page {
 @media (prefers-reduced-motion: reduce) {
     .fleet-bus-hub { animation: none; }
 }
+
+.fleet-context-nav {
+    margin: 14px 0 -8px;
+}
+
+.fleet-alert--error {
+    display: flex;
+    width: 100%;
+    margin-bottom: 14px;
+    background: #fff2f4;
+    color: #8f1d2e;
+    border-color: #f0cfd4;
+}
+
+.fleet-field-error {
+    color: #b91c1c;
+    font-weight: 600;
+}

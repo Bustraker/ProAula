@@ -153,6 +153,7 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
 
 .incidentes-ruta__encabezado {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.55rem;
     color: #fbbf24;
@@ -165,6 +166,27 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
 .incidentes-ruta__encabezado h3 {
     margin: 0;
     font-size: 0.92rem;
+}
+
+.incidentes-ruta__reportar {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fde68a;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 180ms ease, border-color 180ms ease;
+}
+
+.incidentes-ruta__reportar:hover {
+    background: rgba(245, 158, 11, 0.26);
+    border-color: #fbbf24;
 }
 
 .incidentes-ruta__nota,
@@ -333,9 +355,70 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
 /* Acciones hero (compartir, favoritos) */
 .det-hero__acciones {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 6px;
     margin-left: auto;
+}
+
+.btn-save-trip-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #93c5fd;
+    background: rgba(37, 99, 235, 0.16);
+    border: 1px solid rgba(96, 165, 250, 0.32);
+    cursor: pointer;
+    transition: all 180ms ease;
+}
+.btn-save-trip-hero:hover {
+    background: rgba(37, 99, 235, 0.28);
+    color: #dbeafe;
+    border-color: rgba(147, 197, 253, 0.55);
+}
+.btn-save-trip-hero--saved {
+    color: #86efac;
+    background: rgba(22, 163, 74, 0.16);
+    border-color: rgba(74, 222, 128, 0.35);
+}
+
+/* Desglose modal y fórmula debajo de stats */
+.det-formula-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px;
+}
+
+.det-formula-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    background: rgba(15, 42, 56, 0.85);
+    border: 1px solid rgba(94, 234, 212, 0.18);
+    color: #bce4df;
+    overflow-wrap: anywhere;
+}
+
+.det-formula-pill--walk {
+    border-color: rgba(251, 191, 36, 0.32);
+    color: #fde68a;
+    background: rgba(120, 80, 0, 0.22);
+}
+
+.det-formula-pill--pmr {
+    border-color: rgba(96, 165, 250, 0.36);
+    color: #93c5fd;
+    background: rgba(30, 58, 138, 0.28);
 }
 
 /* ═══════════════════════════════════════════════
@@ -394,14 +477,27 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     letter-spacing: 0.06em;
 }
 .det-stat--cargando .det-stat__valor {
-    width: 36px; height: 14px;
-    border-radius: 4px;
-    background: linear-gradient(90deg,
-        rgba(55,200,186,0.1) 25%,
-        rgba(55,200,186,0.2) 50%,
-        rgba(55,200,186,0.1) 75%);
-    background-size: 200% 100%;
-    animation: shimmer 1.4s infinite;
+    position: relative;
+    overflow: hidden;
+    width: 44px;
+    height: 15px;
+    border-radius: 6px;
+    background: rgba(55, 200, 186, 0.14);
+}
+.det-stat--cargando .det-stat__valor::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(170, 245, 236, 0.35), transparent);
+    content: "";
+    will-change: transform;
+    animation: det-shimmer-slide 1.25s ease-in-out infinite;
+}
+@keyframes det-shimmer-slide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .det-stat--cargando .det-stat__valor::after { animation: none !important; }
 }
 
 /* ═══════════════════════════════════════════════
@@ -718,7 +814,7 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
 .bus-card__amen {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
+    gap: 4px;
     padding: 3px 8px;
     border-radius: 20px;
     font-size: 0.63rem;
@@ -726,6 +822,16 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     background: rgba(255,255,255,0.04);
     border: 1px solid rgba(255,255,255,0.09);
     color: #9bb5b2;
+}
+.bus-card__amen--ok {
+    background: rgba(14, 165, 233, 0.14);
+    border-color: rgba(56, 189, 248, 0.35);
+    color: #7dd3fc;
+}
+.bus-card__amen--tele {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.3);
+    color: #6ee7b7;
 }
 
 /* Login CTA (modo público) */
@@ -825,6 +931,14 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
         rgba(7, 20, 26, 0.72));
     border: 1px solid rgba(86,191,181,0.1);
 }
+.itinerario-paso--bus { border-left: 4px solid var(--color-tramo, #35d1d5); }
+.itinerario-paso--caminar {
+    border: 1px dashed rgba(255, 209, 102, 0.45);
+    border-left: 4px dashed #ffd166;
+    background: linear-gradient(145deg, rgba(91, 67, 22, 0.2), rgba(7, 20, 26, 0.72));
+}
+.itinerario-paso--caminar .itinerario-paso__ruta { color: #ffd166; }
+.itinerario-paso--caminar .itinerario-paso__ruta i { margin-right: 5px; }
 .itinerario-paso__numero {
     display: inline-flex;
     align-items: center;
@@ -841,18 +955,96 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
 }
 .itinerario-paso__ruta { font-size: 0.8rem; font-weight: 700; color: #d4ede9; margin-bottom: 5px; }
 .itinerario-paso__tramo { font-size: 0.72rem; color: #7ba5a0; margin-bottom: 4px; }
-.itinerario-paso__detalle { font-size: 0.7rem; color: #9bb5b2; }
+.itinerario-paso__detalle { font-size: 0.7rem; color: #9bb5b2; display: grid; gap: 5px; }
+
+.itinerario-hito {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+.itinerario-hito--sube {
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: #86efac;
+}
+.itinerario-hito--baja {
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    color: #fca5a5;
+}
+.itinerario-hito--neutro {
+    background: rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+}
+
+.itinerario-paradas {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+}
+.itinerario-paradas li { line-height: 1.45; }
+.itinerario-parada__tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.itinerario-parada__tag--sube {
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    color: #86efac;
+}
+.itinerario-parada__tag--baja {
+    background: rgba(239, 68, 68, 0.18);
+    border: 1px solid rgba(239, 68, 68, 0.35);
+    color: #fca5a5;
+}
+
+/* Parada destacada durante la simulación */
+.parada--sim-pasada .parada__punto {
+    opacity: 0.7;
+    background: linear-gradient(145deg, #059669, #065f46);
+}
+.parada--sim-actual .parada__boton {
+    background: rgba(16, 185, 129, 0.14);
+    box-shadow: inset 3px 0 0 #34d399;
+}
+.parada--sim-actual .parada__punto {
+    box-shadow: 0 0 0 5px rgba(52, 211, 153, 0.3), 0 4px 14px rgba(16, 185, 129, 0.45);
+    transform: scale(1.08);
+}
 
 /* Barrios chips */
 .info-barrios { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
 .info-barrio-chip {
-    padding: 3px 9px;
+    padding: 4px 10px;
     border-radius: 20px;
     font-size: 0.65rem;
     font-weight: 600;
     background: rgba(13,40,48,0.7);
-    border: 1px solid rgba(86,191,181,0.12);
+    border: 1px solid rgba(86,191,181,0.16);
     color: #a7c8c4;
+}
+.info-barrio-chip--btn {
+    cursor: pointer;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.info-barrio-chip--btn:hover {
+    background: rgba(37, 99, 235, 0.24);
+    border-color: rgba(96, 165, 250, 0.5);
+    color: #e0f2fe;
+    transform: translateY(-1px);
 }
 
 /* Nota legal */
@@ -890,6 +1082,13 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     background: rgba(16, 185, 129, 0.15);
     border-color: rgba(16, 185, 129, 0.5);
     box-shadow: 0 0 20px rgba(16,185,129,0.1);
+}
+.simulador-trigger:disabled,
+.simulador-trigger:disabled:hover {
+    cursor: not-allowed;
+    opacity: 0.62;
+    filter: saturate(0.55);
+    box-shadow: none;
 }
 .simulador-trigger--activo {
     background: rgba(239, 68, 68, 0.1);
@@ -937,8 +1136,20 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     letter-spacing: 0.1em;
     color: #6ee7b7;
 }
+.simulador-hud__modo {
+    max-width: 46%;
+    overflow: hidden;
+    padding: 3px 7px;
+    border: 1px solid rgba(55, 200, 186, 0.2);
+    border-radius: 8px;
+    color: #b7d9d4;
+    font-size: 0.62rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 .simulador-hud__velocidad {
-    margin-left: auto;
+    margin-left: 0;
     font-size: 0.72rem;
     font-weight: 700;
     color: #a7f3d0;
@@ -1053,6 +1264,11 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     transition: all 180ms ease;
 }
 .simulador-hud__ctrl:hover { background: rgba(255,255,255,0.08); color: #d4ede9; }
+.simulador-hud__ctrl--activo {
+    border-color: rgba(56, 189, 248, 0.55);
+    background: rgba(14, 165, 233, 0.2);
+    color: #7dd3fc;
+}
 .simulador-hud__ctrl--play {
     border-color: rgba(16,185,129,0.3);
     background: rgba(16,185,129,0.1);
@@ -1125,18 +1341,33 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     align-items: center;
     justify-content: center;
 }
+.bp-bus-simulado__heading {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    will-change: transform;
+}
+.bp-bus-simulado__heading svg {
+    position: absolute;
+    top: -3px;
+    left: 50%;
+    width: 15px;
+    height: 15px;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.7));
+}
 .bp-bus-simulado {
     display: grid;
     place-items: center;
     width: 36px; height: 36px;
     border-radius: 50%;
-    background: linear-gradient(145deg, #10b981, #059669);
-    border: 3px solid rgba(255,255,255,0.9);
+    background: linear-gradient(145deg, #10b981, #047857);
+    border: 2.5px solid rgba(255,255,255,0.95);
     color: #fff;
-    font-size: 1rem;
-    box-shadow: 0 4px 16px rgba(16,185,129,0.5), 0 0 0 6px rgba(16,185,129,0.15);
+    font-size: 0.96rem;
+    box-shadow: 0 4px 16px rgba(16,185,129,0.52), 0 0 0 6px rgba(16,185,129,0.16);
     z-index: 1;
-    animation: bus-bounce 1.2s ease-in-out infinite;
 }
 .bp-bus-simulado-pulse {
     position: absolute;
@@ -1144,6 +1375,14 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     border-radius: 50%;
     border: 2px solid rgba(16,185,129,0.5);
     animation: pulse-radar 2s ease-out infinite;
+}
+.bp-bus-simulado--caminar {
+    background: linear-gradient(145deg, #fbbf24, #d97706);
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.5), 0 0 0 6px rgba(245, 158, 11, 0.15);
+    animation-duration: 1.6s;
+}
+.bp-bus-simulado-wrap--caminar .bp-bus-simulado-pulse {
+    border-color: rgba(245, 158, 11, 0.55);
 }
 
 /* ═══════════════════════════════════════════════
@@ -1292,4 +1531,13 @@ body.user-travel-page .detalle__resumen-texto small { color: #a9c1d5; }
     .simulador-hud, .bus-card, .det-hero,
     .bp-bus-simulado, .bp-bus-simulado-pulse,
     .simulador-hud__dot { animation: none !important; }
+}
+
+html.accessibility-high-contrast .det-formula-pill,
+html.accessibility-high-contrast .itinerario-hito,
+html.accessibility-high-contrast .bus-card__amen,
+html.accessibility-high-contrast .btn-save-trip-hero {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border-color: #ffff00 !important;
 }

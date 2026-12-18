@@ -9,16 +9,16 @@
     <meta name="_csrf" th:content="${_csrf.token}"/>
     <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
     <title>Planear viaje - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
     <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
     <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin>
-    <link rel="stylesheet" th:href="@{/css/travel.css(v='route-results-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/map-ui.css(v='trips-4')}">
-    <link rel="stylesheet" th:href="@{/css/detail-pro.css(v='det-pro-3')}">
+    <link rel="stylesheet" th:href="@{/css/travel.css(v='trips-pro-20261217-1')}">
+    <link rel="stylesheet" th:href="@{/css/map-ui.css(v='trips-pro-20261217-1')}">
+    <link rel="stylesheet" th:href="@{/css/detail-pro.css(v='trips-pro-20261217-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="public-travel-page">
     <div id="map" role="application" aria-label="Mapa de rutas de Cartagena"></div>
@@ -27,7 +27,13 @@
     <main class="options-panel" aria-label="Consulta de rutas">
         <header class="panel-cab">
             <div class="panel-cab__titulo">
-                <span class="panel-kicker">RUTAS · CARTAGENA</span>
+                <a class="page-brand-link page-brand-link--panel" th:href="@{/index_3_public}" aria-label="Bustraker, ir al inicio">
+                    <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker">
+                </a>
+                <div class="panel-cab__eyebrow">
+                    <span class="panel-kicker">RUTAS · CARTAGENA</span>
+                    <span class="travel-tier-badge travel-tier-badge--public"><i class="fas fa-compass" aria-hidden="true"></i> Consulta pública</span>
+                </div>
                 <h1><i class="fas fa-route" aria-hidden="true"></i> Planear viaje</h1>
             </div>
             <a class="icon-btn" th:href="@{/index_3_public}" title="Volver al inicio" aria-label="Volver al inicio"><i class="fas fa-house" aria-hidden="true"></i></a>
@@ -35,6 +41,11 @@
         </header>
 
         <div class="panel-cuerpo">
+            <div id="publicCatalogTelemetry" class="public-telemetry-bar" role="status" aria-live="polite">
+                <span class="public-telemetry-pill"><i class="fas fa-bus-simple" aria-hidden="true"></i> <strong id="pubTelemetryRutas">—</strong> rutas activas</span>
+                <span class="public-telemetry-pill"><i class="fas fa-layer-group" aria-hidden="true"></i> <strong id="pubTelemetryBarrios">—</strong> barrios</span>
+                <span class="public-telemetry-pill public-telemetry-pill--formula"><i class="fas fa-sliders" aria-hidden="true"></i> Orden multi-criterio</span>
+            </div>
             <section class="seccion" aria-labelledby="tituloViaje">
                 <h2 id="tituloViaje" class="seccion__titulo">Tu recorrido</h2>
                 <div class="viaje">
@@ -167,15 +178,15 @@
             </details>
 
             <footer class="panel-pie">
-                El trazado y el tiempo son estimaciones en auto; pueden diferir del recorrido real de la buseta y no incluyen esperas ni tráfico.
+                Los trazados de bus son estimaciones por calles en auto, no el recorrido ni el tiempo real. La caminata usa datos cartográficos de OpenStreetMap cuando están disponibles; si no, se muestra solo un conector recto esquemático. Verifica las condiciones y accesibilidad.
             </footer>
         </div>
     </main>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
-    <script th:src="@{/js/map-base.js(v='map-polish-8')}"></script>
-    <script th:src="@{/js/map-weather.js(v='weather-3')}"></script>
-    <script th:src="@{/js/map-travel.js(v='trips-12')}"></script>
+    <script th:src="@{/js/map-base.js(v='trips-pro-20261217-1')}"></script>
+    <script th:src="@{/js/map-weather.js(v='weather-4')}"></script>
+    <script th:src="@{/js/map-travel.js(v='trips-pro-20261217-1')}"></script>
     <script th:src="@{/js/viajar_public.js}"></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>

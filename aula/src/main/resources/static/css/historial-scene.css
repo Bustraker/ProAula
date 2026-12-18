@@ -1,0 +1,428 @@
+/* ==========================================================================
+   BUSTRAKER CARTAGENA · HISTORIAL DE VIAJES (/historial)
+   Estética unificada azul Bustraker con bitácora animada de ruta
+   ========================================================================== */
+
+.hs-hero-stage {
+    height: 318px;
+}
+
+.hs-scene-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hs-route-trace {
+    stroke-dasharray: 280;
+    stroke-dashoffset: 280;
+    animation: hs-trace-draw 2.4s ease-out forwards, hs-trace-flow 3.2s 2.4s linear infinite;
+}
+
+@keyframes hs-trace-draw {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes hs-trace-flow {
+    0% { stroke-dashoffset: 0; }
+    100% { stroke-dashoffset: -44; }
+}
+
+.hs-mini-bus {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hs-bus-replay 10s ease-in-out infinite;
+}
+
+@keyframes hs-bus-replay {
+    0% { transform: translate(0px, 0px); }
+    46% { transform: translate(224px, -44px); }
+    88% { transform: translate(422px, -100px); }
+    100% { transform: translate(0px, 0px); }
+}
+
+.hs-checkpoint-pulse {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hs-checkpoint-ping 2.6s ease-out infinite;
+}
+
+.hs-checkpoint-pulse--2 { animation-delay: 0.85s; }
+.hs-checkpoint-pulse--3 { animation-delay: 1.7s; }
+
+@keyframes hs-checkpoint-ping {
+    0% { transform: scale(0.75); opacity: 0.9; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+.hs-hero-stage[data-scene-filter="pendiente"] .hs-pass-stamp {
+    opacity: 0.35;
+}
+
+.hs-hero-stage[data-scene-filter="pendiente"] .hs-route-trace {
+    stroke-dasharray: 12 10;
+    animation: hs-trace-flow 1.4s linear infinite;
+}
+
+.hs-hero-stage[data-scene-filter="completado"] .hs-pass-stamp {
+    filter: drop-shadow(0 0 10px rgba(127, 219, 255, 0.72));
+}
+
+.hs-ticket-shimmer {
+    animation: hs-pass-sheen 6s ease-in-out infinite;
+}
+
+@keyframes hs-pass-sheen {
+    0%, 100% { transform: translateX(-140px) skewX(-18deg); opacity: 0.15; }
+    50% { transform: translateX(180px) skewX(-18deg); opacity: 0.45; }
+}
+
+/* ---------- Barra de Filtros y Búsqueda ---------- */
+.hs-board-card {
+    padding: clamp(20px, 3vw, 30px);
+}
+
+.hs-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    background: var(--bt-surface-alt);
+    border: 1px solid var(--bt-border);
+}
+
+.hs-search-wrap {
+    position: relative;
+    flex: 1 1 250px;
+    display: flex;
+    align-items: center;
+}
+
+.hs-search-wrap i {
+    position: absolute;
+    left: 14px;
+    color: var(--bt-accent);
+    font-size: 13.5px;
+    pointer-events: none;
+}
+
+.hs-search-wrap input {
+    padding-left: 40px;
+}
+
+.hs-filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.hs-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--bt-border-strong);
+    background: var(--bt-surface);
+    color: var(--bt-ink-soft);
+    font-family: var(--bt-font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.hs-filter-btn:hover {
+    border-color: var(--bt-accent);
+    color: var(--bt-ink);
+    transform: translateY(-1px);
+}
+
+.hs-filter-btn.is-active {
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+/* ---------- Alerta de Detalle de Viaje ---------- */
+.history-detail {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 22px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: var(--bt-surface-alt);
+    border: 1px solid var(--bt-border-strong);
+    border-left: 4px solid var(--bt-accent);
+}
+
+.history-detail--warning {
+    border-left-color: #0284c7;
+}
+
+.history-detail-icon {
+    display: grid;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 10px;
+    background: var(--bt-accent-soft);
+    color: var(--bt-accent);
+    font-size: 16px;
+}
+
+.history-detail strong {
+    display: block;
+    color: var(--bt-ink);
+    font-family: var(--bt-font-display);
+    font-size: 15px;
+    margin-bottom: 3px;
+}
+
+.history-detail p {
+    margin: 0;
+    color: var(--bt-ink-soft);
+    font-size: 13.5px;
+}
+
+/* ---------- Timeline de Viajes ---------- */
+.history-timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 22px;
+    position: relative;
+    display: grid;
+    gap: 14px;
+}
+
+.history-timeline::before {
+    position: absolute;
+    left: 6px;
+    top: 14px;
+    bottom: 14px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--bt-accent), rgba(45, 140, 240, 0.16));
+    content: "";
+}
+
+.history-timeline-item {
+    position: relative;
+}
+
+.history-timeline-item::before {
+    position: absolute;
+    left: -21px;
+    top: 24px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 2.5px solid #ffffff;
+    background: var(--bt-accent);
+    box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.16);
+    content: "";
+}
+
+.history-entry {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 16px 20px;
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: var(--bt-surface-alt);
+    border: 1px solid var(--bt-border);
+    transition: transform 170ms ease, border-color 170ms ease, box-shadow 170ms ease;
+}
+
+.history-entry:hover {
+    transform: translateY(-2px);
+    border-color: var(--bt-accent);
+    box-shadow: var(--bt-shadow);
+}
+
+.history-entry-index {
+    display: grid;
+    justify-items: center;
+    min-width: 64px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a);
+    color: #ffffff;
+    box-shadow: 0 6px 14px rgba(11, 79, 138, 0.22);
+}
+
+.history-entry-index-label {
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    opacity: 0.85;
+}
+
+.history-entry-index-value {
+    font-family: var(--bt-font-display);
+    font-size: 16px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-entry-kicker {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--bt-accent);
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+}
+
+.history-entry-main h3 {
+    margin: 0 0 7px;
+    color: var(--bt-ink);
+    font-family: var(--bt-font-display);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.history-entry-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    color: var(--bt-ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.history-entry-details i {
+    color: var(--bt-accent);
+    margin-right: 4px;
+}
+
+.history-entry-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.history-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--bt-border);
+    background: var(--bt-surface);
+    color: var(--bt-ink);
+}
+
+.history-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--bt-accent);
+}
+
+.history-status--complete {
+    background: var(--bt-accent-soft);
+    border-color: rgba(26, 115, 232, 0.3);
+    color: var(--bt-accent);
+}
+
+.history-status--pending {
+    background: rgba(2, 132, 199, 0.12);
+    border-color: rgba(2, 132, 199, 0.28);
+    color: #0369a1;
+}
+
+.history-status--pending .history-status-dot {
+    background: #0284c7;
+}
+
+.history-status--cancelled {
+    background: rgba(8, 43, 80, 0.09);
+    border-color: rgba(8, 43, 80, 0.22);
+    color: var(--bt-ink-soft);
+}
+
+.history-status--cancelled .history-status-dot {
+    background: var(--bt-ink-muted);
+}
+
+.history-detail-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 700;
+    transition: transform 160ms ease, filter 160ms ease;
+}
+
+.history-detail-action:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.07);
+}
+
+.history-empty,
+.hs-no-match {
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    padding: 40px 24px;
+    text-align: center;
+    border-radius: 16px;
+    background: var(--bt-surface-alt);
+    border: 1px dashed var(--bt-border-strong);
+}
+
+.history-empty h3 {
+    margin: 0;
+    color: var(--bt-ink);
+    font-family: var(--bt-font-display);
+    font-size: 21px;
+    font-weight: 800;
+}
+
+.history-empty p,
+.hs-no-match p {
+    margin: 0;
+    max-width: 440px;
+    color: var(--bt-ink-soft);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+@media (max-width: 780px) {
+    .history-entry {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .history-entry-index {
+        justify-self: start;
+    }
+
+    .history-entry-status {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 650px) {
+    .hs-hero-stage {
+        height: 250px;
+    }
+}

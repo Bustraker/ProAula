@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <meta name="description" content="Registra nuevas unidades en la flota de Bustraker.">
     <title>Registrar buses · Bustraker Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261005-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="legacy-admin legacy-admin-buses" data-accessibility-scope="admin">
 <div class="legacy-shell">
@@ -47,6 +47,7 @@
             </section>
 
             <section class="legacy-card legacy-form-panel" aria-labelledby="registerBusTitle">
+                <div th:if="${error}" class="legacy-alert legacy-alert--warning" role="alert" th:text="${error}"></div>
                 <div class="legacy-section-heading">
                     <span class="legacy-section-icon"><i class="fas fa-bus-simple" aria-hidden="true"></i></span>
                     <div><p class="legacy-eyebrow">ALTA DE VEHÍCULO</p><h2 id="registerBusTitle">Registrar nuevo bus</h2></div>
@@ -55,12 +56,12 @@
                 <form th:action="@{/registro-buses}" method="post" th:object="${bus}" class="legacy-form legacy-form--two-column">
                     <div class="legacy-field">
                         <label for="placa">Número de placa</label>
-                        <div class="legacy-input-wrap"><i class="fas fa-hashtag" aria-hidden="true"></i><input type="text" id="placa" th:field="*{placa}" placeholder="Ej. ABC-123" autocomplete="off" required></div>
+                        <div class="legacy-input-wrap"><i class="fas fa-hashtag" aria-hidden="true"></i><input type="text" id="placa" th:field="*{placa}" placeholder="Ej. ABC-123" autocomplete="off" maxlength="10" required></div>
                         <span th:if="${#fields.hasErrors('placa')}" th:errors="*{placa}" class="legacy-field-error"></span>
                     </div>
                     <div class="legacy-field">
                         <label for="modelo">Modelo del vehículo</label>
-                        <div class="legacy-input-wrap"><i class="fas fa-bus" aria-hidden="true"></i><input type="text" id="modelo" th:field="*{modelo}" placeholder="Ej. Volvo 9700" autocomplete="off" required></div>
+                        <div class="legacy-input-wrap"><i class="fas fa-bus" aria-hidden="true"></i><input type="text" id="modelo" th:field="*{modelo}" placeholder="Ej. Volvo 9700" autocomplete="off" maxlength="50" required></div>
                         <span th:if="${#fields.hasErrors('modelo')}" th:errors="*{modelo}" class="legacy-field-error"></span>
                     </div>
                     <div class="legacy-field legacy-field--wide">

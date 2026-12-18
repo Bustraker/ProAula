@@ -6,6 +6,9 @@ import com.proaula.aula.Service.NotificacionService;
 import com.proaula.aula.Service.UserPresenceService;
 import com.proaula.aula.dto.NotificacionDTO;
 import com.proaula.aula.exception.AulaException;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -116,17 +119,17 @@ public class NotificacionRestController {
      */
     @PostMapping("/test")
     public ResponseEntity<NotificacionDTO> testNotification(
-            @RequestBody(required = false) Map<String, String> body,
+            @Valid @RequestBody(required = false) TestNotificationRequest body,
             Authentication authentication) {
         Usuario usuario = getUsuarioAutenticado(authentication);
-        String titulo = (body != null && body.containsKey("titulo"))
-                ? body.get("titulo")
+        String titulo = body != null && body.titulo() != null && !body.titulo().isBlank()
+                ? body.titulo().trim()
                 : "Alerta de transporte";
-        String mensaje = (body != null && body.containsKey("mensaje"))
-                ? body.get("mensaje")
+        String mensaje = body != null && body.mensaje() != null && !body.mensaje().isBlank()
+                ? body.mensaje().trim()
                 : "Aviso de prueba: Tu bus se encuentra próximo a la parada seleccionada.";
-        String tipo = (body != null && body.containsKey("tipo"))
-                ? body.get("tipo")
+        String tipo = body != null && body.tipo() != null && !body.tipo().isBlank()
+                ? body.tipo().trim()
                 : "PRUEBA";
 
         var n = notificacionService.enviarNotificacion(usuario, titulo, mensaje, tipo);
@@ -139,5 +142,12 @@ public class NotificacionRestController {
                 n.getCanalEnvio(),
                 n.getFechaCreacion() != null ? n.getFechaCreacion().toString() : null
         ));
+    }
+
+    public record TestNotificationRequest(
+            @Size(max = 100, message = "El título no puede superar 100 caracteres.") String titulo,
+            @Size(max = 500, message = "El mensaje no puede superar 500 caracteres.") String mensaje,
+            @Pattern(regexp = "^(?:PRUEBA|GENERAL|ALERTA|RECORDATORIO)?$",
+                    message = "Tipo de notificación no permitido.") String tipo) {
     }
 }

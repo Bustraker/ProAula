@@ -1,0 +1,1418 @@
+/* ==========================================================================
+   Bustraker · Escena 3D de Buses en Cartagena (Consulta de Buses)
+   Estiliza el hero escénico similar a /rutas con el bus 3D y selector de 3 colores
+   ========================================================================== */
+
+.bus-directory-page .directory-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 82% 8%, rgba(45, 140, 240, 0.24), transparent 28rem),
+        radial-gradient(ellipse at 14% 72%, rgba(26, 115, 232, 0.16), transparent 26rem),
+        linear-gradient(112deg, #041326 0%, #082b50 52%, #0d4775 100%) !important;
+    border-bottom: 1px solid rgba(127, 219, 255, 0.22);
+}
+
+.bus-directory-page .directory-hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 0.92fr) minmax(380px, 1.08fr);
+    align-items: center;
+    gap: clamp(24px, 4vw, 54px);
+    width: min(100% - 64px, 1240px);
+    min-height: 440px;
+    padding: 26px 0 40px;
+}
+
+.bus-directory-page .directory-hero-copy {
+    position: relative;
+    z-index: 4;
+    max-width: 560px;
+}
+
+.directory-bus-showcase {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    grid-template-rows: minmax(290px, 340px) auto;
+    gap: 12px;
+    min-width: 0;
+}
+
+.directory-bus-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 300px;
+    overflow: hidden;
+    border-radius: 22px;
+    border: 1px solid rgba(127, 219, 255, 0.28);
+    background:
+        radial-gradient(circle at 74% 22%, rgba(56, 172, 246, 0.28), transparent 40%),
+        radial-gradient(ellipse at 50% 88%, rgba(26, 115, 232, 0.3), transparent 64%),
+        linear-gradient(180deg, #04152c 0%, #092e57 54%, #0f4678 72%, #07192d 100%);
+    box-shadow:
+        0 26px 56px rgba(2, 11, 22, 0.45),
+        inset 0 1px 0 rgba(214, 240, 255, 0.14);
+    cursor: grab;
+    touch-action: pan-y;
+}
+
+.directory-bus-stage.is-dragging {
+    cursor: grabbing;
+}
+
+.directory-bus-stage::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(7, 30, 54, 0.28) 0%, transparent 18%, transparent 88%, rgba(7, 30, 54, 0.24) 100%);
+    pointer-events: none;
+    content: "";
+}
+
+#busShowcaseCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+}
+
+.directory-bus-hud {
+    position: absolute;
+    z-index: 3;
+    inset: 12px 14px auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.bus-hud-pill,
+.bus-hud-drag-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(167, 219, 250, 0.24);
+    background: rgba(6, 25, 45, 0.72);
+    backdrop-filter: blur(8px);
+    color: #e9f5ff;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.02em;
+}
+
+.bus-hud-pill__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #7fdbff;
+    box-shadow: 0 0 0 3px rgba(127, 219, 255, 0.25);
+}
+
+.bus-hud-drag-hint {
+    color: #b7d9ef;
+    font-size: 10.5px;
+}
+
+/* Barra inferior de selección de color + vistas + luces */
+.directory-bus-dock {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    padding: 11px 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(154, 212, 248, 0.22);
+    background: rgba(6, 27, 48, 0.84);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 12px 26px rgba(2, 10, 20, 0.28);
+}
+
+.bus-dock-colors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.bus-dock-label {
+    color: #a9cbe2;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-right: 4px;
+}
+
+.bus-color-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 5px 11px 5px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(167, 219, 250, 0.24);
+    background: rgba(255, 255, 255, 0.05);
+    color: #eaf4fc;
+    font-size: 11.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.bus-color-btn:hover {
+    transform: translateY(-1px);
+    background: rgba(255, 255, 255, 0.11);
+    border-color: rgba(167, 219, 250, 0.45);
+}
+
+.bus-color-btn.is-active {
+    background: rgba(45, 140, 240, 0.24);
+    border-color: #7fdbff;
+    color: #ffffff;
+    box-shadow: 0 0 0 2px rgba(127, 219, 255, 0.24);
+}
+
+.bus-color-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.78);
+    box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.28);
+    flex: 0 0 16px;
+}
+
+.bus-color-swatch--azul {
+    background: linear-gradient(135deg, #4fa9f7, #1157a0);
+}
+
+.bus-color-swatch--amarillo {
+    background: linear-gradient(135deg, #ffd464, #d69613);
+}
+
+.bus-color-swatch--verde {
+    background: linear-gradient(135deg, #34d399, #0b6b40);
+}
+
+.bus-dock-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.bus-view-group {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    border: 1px solid rgba(167, 219, 250, 0.18);
+    background: rgba(3, 15, 29, 0.55);
+}
+
+.bus-view-btn,
+.bus-lights-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #b7d7ec;
+    font-size: 11px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.bus-view-btn:hover,
+.bus-lights-btn:hover {
+    color: #ffffff;
+}
+
+.bus-view-btn.is-active {
+    background: #1d6eb5;
+    color: #ffffff;
+}
+
+.bus-lights-btn {
+    border: 1px solid rgba(167, 219, 250, 0.22);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.bus-lights-btn.is-active {
+    border-color: rgba(244, 197, 66, 0.45);
+    background: rgba(244, 197, 66, 0.16);
+    color: #ffe391;
+}
+
+/* Fallback SVG si WebGL no está disponible */
+.directory-bus-fallback {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+}
+
+.directory-bus-fallback[hidden] {
+    display: none;
+}
+
+.directory-bus-fallback svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.directory-bus-stage[data-bus-color-active="azul"] .fb-bus-body { fill: #1976d2; }
+.directory-bus-stage[data-bus-color-active="azul"] .fb-bus-stripe { fill: #061d38; }
+.directory-bus-stage[data-bus-color-active="azul"] .fb-bus-accent { stroke: #7fdbff; }
+
+.directory-bus-stage[data-bus-color-active="verde"] .fb-bus-body { fill: #12945a; }
+.directory-bus-stage[data-bus-color-active="verde"] .fb-bus-stripe { fill: #072a20; }
+.directory-bus-stage[data-bus-color-active="verde"] .fb-bus-accent { stroke: #7ef5bc; }
+
+.directory-bus-stage[data-bus-color-active="amarillo"] .fb-bus-body { fill: #ebb022; }
+.directory-bus-stage[data-bus-color-active="amarillo"] .fb-bus-stripe { fill: #082b50; }
+.directory-bus-stage[data-bus-color-active="amarillo"] .fb-bus-accent { stroke: #7fdbff; }
+
+.directory-bus-stage[data-bus-lights="dim"] .fb-bus-beam { opacity: 0.08; }
+
+.bus-color-btn:focus-visible,
+.bus-view-btn:focus-visible,
+.bus-lights-btn:focus-visible {
+    outline: 2px solid #f4c542;
+    outline-offset: 2px;
+}
+
+@media (max-width: 980px) {
+    .bus-directory-page .directory-hero {
+        grid-template-columns: minmax(0, 1fr);
+        width: min(100% - 40px, 1184px);
+        gap: 24px;
+        min-height: auto;
+        padding: 28px 0 34px;
+    }
+
+    .directory-bus-showcase {
+        grid-template-rows: minmax(260px, 310px) auto;
+    }
+}
+
+@media (max-width: 650px) {
+    .bus-directory-page .directory-hero {
+        width: calc(100% - 28px);
+        padding: 22px 0 28px;
+    }
+
+    .directory-bus-showcase {
+        grid-template-rows: minmax(230px, 260px) auto;
+    }
+
+    .bus-hud-drag-hint {
+        display: none;
+    }
+
+    .directory-bus-dock {
+        padding: 10px;
+    }
+
+    .bus-dock-label {
+        width: 100%;
+        margin-bottom: 2px;
+    }
+}
+
+html.accessibility-high-contrast .directory-bus-stage,
+html.accessibility-high-contrast .directory-bus-dock,
+html.accessibility-high-contrast .bus-color-btn.is-active {
+    border-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bus-color-btn,
+    .bus-view-btn,
+    .bus-lights-btn {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   BUSTRAKER · REDISEÑO INTEGRAL DEL RESTO DE CONSULTA DE BUSES
+   Tipografía legible, tarjetas ejecutivas, filtros modernos y secuencia de barrios
+   ========================================================================== */
+
+.bus-directory-page {
+    --cd-font-sans: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --cd-font-display: 'Plus Jakarta Sans', 'DM Sans', 'Segoe UI', system-ui, sans-serif;
+    --cd-bg: #eef5fc;
+    --cd-surface: #ffffff;
+    --cd-surface-alt: #f3f8fe;
+    --cd-surface-muted: #e6f0fa;
+    --cd-ink: #082b50;
+    --cd-ink-soft: #35587c;
+    --cd-ink-muted: #5a7796;
+    --cd-border: rgba(21, 90, 158, 0.16);
+    --cd-border-strong: rgba(21, 90, 158, 0.34);
+    --cd-accent: #1a73e8;
+    --cd-accent-2: #0b4f8a;
+    --cd-accent-cyan: #2da8ff;
+    --cd-accent-soft: rgba(26, 115, 232, 0.1);
+    --cd-verified: #0f6fd8;
+    --cd-verified-soft: rgba(26, 115, 232, 0.12);
+    --cd-amber: #1e5f9c;
+    --cd-amber-soft: rgba(29, 112, 184, 0.12);
+    --cd-shadow: 0 12px 30px rgba(8, 43, 80, 0.08);
+    --cd-shadow-hover: 0 18px 38px rgba(8, 43, 80, 0.14);
+    font-family: var(--cd-font-sans) !important;
+    background:
+        radial-gradient(ellipse at 12% 28%, rgba(45, 140, 240, 0.1), transparent 520px),
+        linear-gradient(180deg, #f3f8fe 0%, #e7f0fb 100%) !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page--public,
+html[data-theme="dark"] .bus-directory-page--authenticated,
+html.accessibility-dark-mode .bus-directory-page--authenticated {
+    --cd-bg: #041326;
+    --cd-surface: linear-gradient(150deg, rgba(13, 44, 78, 0.96), rgba(7, 27, 48, 0.98));
+    --cd-surface-alt: rgba(6, 24, 44, 0.84);
+    --cd-surface-muted: rgba(23, 78, 128, 0.42);
+    --cd-ink: #eaf5ff;
+    --cd-ink-soft: #b6d3ed;
+    --cd-ink-muted: #82a7ca;
+    --cd-border: rgba(127, 219, 255, 0.22);
+    --cd-border-strong: rgba(127, 219, 255, 0.48);
+    --cd-accent: #7fdbff;
+    --cd-accent-2: #2d8cf0;
+    --cd-accent-cyan: #58baf1;
+    --cd-accent-soft: rgba(45, 140, 240, 0.18);
+    --cd-verified: #7fdbff;
+    --cd-verified-soft: rgba(45, 140, 240, 0.22);
+    --cd-amber: #93d5ff;
+    --cd-amber-soft: rgba(45, 140, 240, 0.22);
+    --cd-shadow: 0 18px 38px rgba(1, 9, 19, 0.42);
+    --cd-shadow-hover: 0 24px 48px rgba(1, 9, 19, 0.56);
+    background:
+        radial-gradient(ellipse at 14% 8%, rgba(21, 105, 174, 0.24), transparent 560px),
+        radial-gradient(ellipse at 88% 46%, rgba(45, 140, 240, 0.14), transparent 520px),
+        linear-gradient(160deg, #030d1c 0%, #071b33 55%, #06172c 100%) !important;
+    color: var(--cd-ink) !important;
+}
+
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .bus-directory-page--authenticated {
+        --cd-bg: #041326;
+        --cd-surface: linear-gradient(150deg, rgba(13, 44, 78, 0.96), rgba(7, 27, 48, 0.98));
+        --cd-surface-alt: rgba(6, 24, 44, 0.84);
+        --cd-surface-muted: rgba(23, 78, 128, 0.42);
+        --cd-ink: #eaf5ff;
+        --cd-ink-soft: #b6d3ed;
+        --cd-ink-muted: #82a7ca;
+        --cd-border: rgba(127, 219, 255, 0.22);
+        --cd-border-strong: rgba(127, 219, 255, 0.48);
+        --cd-accent: #7fdbff;
+        --cd-accent-2: #2d8cf0;
+        --cd-accent-cyan: #58baf1;
+        --cd-accent-soft: rgba(45, 140, 240, 0.18);
+        --cd-verified: #7fdbff;
+        --cd-verified-soft: rgba(45, 140, 240, 0.22);
+        --cd-amber: #93d5ff;
+        --cd-amber-soft: rgba(45, 140, 240, 0.22);
+        --cd-shadow: 0 18px 38px rgba(1, 9, 19, 0.42);
+        --cd-shadow-hover: 0 24px 48px rgba(1, 9, 19, 0.56);
+        background:
+            radial-gradient(ellipse at 14% 8%, rgba(21, 105, 174, 0.24), transparent 560px),
+            radial-gradient(ellipse at 88% 46%, rgba(45, 140, 240, 0.14), transparent 520px),
+            linear-gradient(160deg, #030d1c 0%, #071b33 55%, #06172c 100%) !important;
+        color: var(--cd-ink) !important;
+    }
+
+    html:not([data-theme="light"]) .bus-directory-page--authenticated .directory-select select option {
+        background: #0a2644 !important;
+        color: #eef6ff !important;
+    }
+
+    html:not([data-theme="light"]) .bus-directory-page .filter-chip-toggle.is-active {
+        color: #041326 !important;
+    }
+}
+
+html[data-theme="dark"] .bus-directory-page--authenticated .directory-select select option {
+    background: #0a2644 !important;
+    color: #eef6ff !important;
+}
+
+html[data-theme="dark"] .bus-directory-page .filter-chip-toggle.is-active {
+    color: #041326 !important;
+}
+
+html.accessibility-high-contrast .bus-directory-page {
+    background: #020b18 !important;
+    color: #ffffff !important;
+}
+
+html.accessibility-high-contrast .bus-directory-page .directory-header,
+html.accessibility-high-contrast .bus-directory-page .directory-footer {
+    background: #041326 !important;
+    border-color: #7fdbff !important;
+}
+
+html.accessibility-high-contrast .bus-directory-page :is(.overview-item, .overview-note, .directory-tools, .bus-card, .bus-table-wrap, .directory-empty, .directory-no-results, .directory-count, .directory-bus-dock, .directory-bus-stage) {
+    background: #081d38 !important;
+    border: 2px solid #7fdbff !important;
+    color: #ffffff !important;
+}
+
+html.accessibility-solid-surfaces .bus-directory-page :is(.directory-bus-dock, .bus-hud-pill, .bus-hud-drag-hint) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+html.user-density-compact .bus-directory-page .directory-main { padding: 20px 0 48px !important; }
+html.user-density-spacious .bus-directory-page .directory-main { padding: 44px 0 92px !important; }
+
+/* ---------- Hero Copy legible y proporcionado ---------- */
+.bus-directory-page .directory-hero h1 {
+    font-family: var(--cd-font-display) !important;
+    font-weight: 800 !important;
+    font-size: clamp(36px, 4.4vw, 56px) !important;
+    line-height: 1.04 !important;
+    letter-spacing: -0.03em !important;
+}
+
+.bus-directory-page .directory-hero h1 em {
+    color: #7fdbff !important;
+    font-style: italic;
+}
+
+.bus-directory-page .directory-eyebrow {
+    font-size: 11.5px !important;
+    letter-spacing: 0.14em !important;
+    color: #7fdbff !important;
+}
+
+.bus-directory-page .directory-signal {
+    background: #7fdbff !important;
+    box-shadow: 0 0 0 4px rgba(127, 219, 255, 0.2) !important;
+}
+
+.bus-directory-page .directory-signal::after {
+    border-color: #7fdbff !important;
+}
+
+.bus-directory-page .directory-action--gold {
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a) !important;
+    color: #ffffff !important;
+    border-color: rgba(127, 219, 255, 0.32) !important;
+    box-shadow: 0 10px 24px rgba(13, 86, 158, 0.36) !important;
+}
+
+.bus-directory-page .directory-action--gold:hover {
+    background: linear-gradient(135deg, #439cf8, #1261a8) !important;
+    color: #ffffff !important;
+}
+
+.bus-directory-page .directory-intro {
+    font-size: 15.5px !important;
+    line-height: 1.65 !important;
+    color: #cde0f0 !important;
+    max-width: 500px !important;
+}
+
+.bus-directory-page .directory-action {
+    min-height: 44px !important;
+    padding: 0 18px !important;
+    border-radius: 12px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+}
+
+.bus-directory-page .directory-caption {
+    font-size: 12.5px !important;
+    color: #b2cde2 !important;
+}
+
+/* ---------- Barra Subnav ---------- */
+.bus-directory-page .directory-subnav {
+    width: min(100% - 64px, 1240px) !important;
+    min-height: 56px !important;
+    padding: 10px 0 !important;
+    border-bottom: 1px solid var(--cd-border) !important;
+    color: var(--cd-ink-soft) !important;
+    font-size: 13px !important;
+    flex-wrap: wrap;
+}
+
+.bus-directory-page .directory-breadcrumbs,
+.bus-directory-page .directory-subnav-meta {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.bus-directory-page .directory-breadcrumbs a {
+    color: var(--cd-accent) !important;
+    font-weight: 600;
+}
+
+.bus-directory-page .directory-breadcrumbs a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.bus-directory-page .directory-breadcrumbs [aria-current="page"] {
+    color: var(--cd-ink) !important;
+    font-weight: 700;
+}
+
+.bus-directory-page .directory-subnav-note {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--cd-accent-soft);
+    border: 1px solid var(--cd-border);
+    color: var(--cd-ink) !important;
+    font-size: 12px !important;
+    font-weight: 600;
+}
+
+.bus-directory-page .directory-subnav-note i {
+    color: var(--cd-accent) !important;
+}
+
+.bus-directory-page .directory-subnav-shortcut {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--cd-border);
+    background: var(--cd-surface-alt);
+    color: var(--cd-ink) !important;
+    font-size: 12px !important;
+    font-weight: 650;
+    transition: border-color 160ms ease, transform 160ms ease, background-color 160ms ease;
+}
+
+.bus-directory-page .directory-subnav-shortcut i {
+    color: var(--cd-accent);
+}
+
+.bus-directory-page .directory-subnav-shortcut:hover {
+    border-color: var(--cd-accent);
+    transform: translateY(-1px);
+}
+
+/* ---------- Contenedor Principal ---------- */
+.bus-directory-page .directory-main {
+    width: min(100% - 64px, 1240px) !important;
+    padding: 32px 0 76px !important;
+    color: var(--cd-ink) !important;
+}
+
+/* ---------- KPI Overview Cards ---------- */
+.bus-directory-page .directory-overview {
+    grid-template-columns: minmax(220px, 0.85fr) minmax(220px, 0.85fr) minmax(300px, 1.45fr) !important;
+    gap: 16px !important;
+}
+
+.bus-directory-page .overview-item,
+.bus-directory-page .overview-note {
+    min-height: 108px !important;
+    padding: 20px 22px !important;
+    gap: 16px !important;
+    border-radius: 18px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    box-shadow: var(--cd-shadow) !important;
+    overflow: hidden;
+}
+
+.bus-directory-page .overview-item::before,
+.bus-directory-page .overview-note::before {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    background: linear-gradient(90deg, var(--cd-accent-2), var(--cd-accent-cyan));
+    opacity: 0.9;
+    content: "";
+}
+
+.bus-directory-page .overview-item--route::before {
+    background: linear-gradient(90deg, #1d70b8, #7fdbff);
+}
+
+.bus-directory-page .overview-note::before {
+    background: linear-gradient(90deg, #0b4f8a, #7fdbff);
+}
+
+.bus-directory-page .overview-icon,
+.bus-directory-page .overview-note-mark {
+    flex: 0 0 48px !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 14px !important;
+    background: var(--cd-accent-soft) !important;
+    border: 1px solid var(--cd-border) !important;
+    color: var(--cd-accent) !important;
+    font-size: 18px !important;
+}
+
+.bus-directory-page .overview-copy small {
+    color: var(--cd-ink-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.09em !important;
+}
+
+.bus-directory-page .overview-copy strong {
+    color: var(--cd-ink) !important;
+    font-family: var(--cd-font-display) !important;
+    font-size: 32px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.03em !important;
+}
+
+.bus-directory-page .overview-sub {
+    color: var(--cd-ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.bus-directory-page .overview-index {
+    top: 14px;
+    bottom: auto !important;
+    right: 16px !important;
+    font-size: 11px !important;
+    color: var(--cd-ink-muted) !important;
+    opacity: 0.45;
+}
+
+.bus-directory-page .overview-note strong {
+    color: var(--cd-ink) !important;
+    font-family: var(--cd-font-display) !important;
+    font-size: 15px !important;
+    font-weight: 700 !important;
+}
+
+.bus-directory-page .overview-note small {
+    color: var(--cd-ink-soft) !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+}
+
+/* ---------- Cabecera del Directorio ---------- */
+.bus-directory-page .directory-section {
+    margin-top: 40px !important;
+}
+
+.bus-directory-page .directory-section-heading {
+    margin-bottom: 20px !important;
+}
+
+.bus-directory-page .directory-section-kicker {
+    margin-bottom: 6px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.12em !important;
+    color: var(--cd-accent) !important;
+}
+
+.bus-directory-page .directory-section-heading h2 {
+    font-family: var(--cd-font-display) !important;
+    font-size: clamp(26px, 3vw, 34px) !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.025em !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page .directory-section-heading p {
+    margin-top: 6px !important;
+    font-size: 14.5px !important;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .directory-count {
+    min-height: 40px !important;
+    padding: 0 16px !important;
+    border-radius: 999px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    color: var(--cd-ink-soft) !important;
+    font-size: 13.5px !important;
+    box-shadow: var(--cd-shadow);
+}
+
+.bus-directory-page .directory-count strong {
+    font-family: var(--cd-font-display);
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    color: var(--cd-accent) !important;
+}
+
+/* ---------- Barra de Herramientas y Filtros ---------- */
+.bus-directory-page .directory-tools {
+    padding: 18px !important;
+    border-radius: 18px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    box-shadow: var(--cd-shadow) !important;
+}
+
+.bus-directory-page .filter-form {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px !important;
+}
+
+.bus-directory-page .directory-search {
+    flex: 1 1 280px;
+    min-height: 48px !important;
+    padding: 0 15px !important;
+    border-radius: 12px !important;
+    background: var(--cd-surface-alt) !important;
+    border: 1px solid var(--cd-border) !important;
+}
+
+.bus-directory-page .directory-select {
+    flex: 0 1 260px;
+    min-height: 48px !important;
+    padding: 0 15px !important;
+    border-radius: 12px !important;
+    background: var(--cd-surface-alt) !important;
+    border: 1px solid var(--cd-border) !important;
+}
+
+.bus-directory-page .directory-search > i,
+.bus-directory-page .directory-select > i:first-child {
+    font-size: 14px !important;
+    color: var(--cd-accent) !important;
+}
+
+.bus-directory-page .directory-search input,
+.bus-directory-page .directory-select select {
+    height: 46px !important;
+    font-size: 14.5px !important;
+    font-weight: 500;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page--authenticated .directory-select select option {
+    background: #ffffff !important;
+    color: #0f2942 !important;
+}
+
+.bus-directory-page--public .directory-select select option,
+html.accessibility-dark-mode .bus-directory-page--authenticated .directory-select select option {
+    background: #0a2644 !important;
+    color: #eef6ff !important;
+}
+
+.bus-directory-page .directory-select select {
+    padding-right: 22px !important;
+}
+
+.bus-directory-page .directory-search input::placeholder {
+    color: var(--cd-ink-muted) !important;
+}
+
+.bus-directory-page .directory-search kbd {
+    flex: 0 0 24px !important;
+    width: 24px !important;
+    height: 24px !important;
+    border-radius: 6px !important;
+    font-size: 11px !important;
+    font-weight: 700;
+    background: var(--cd-surface-muted) !important;
+    color: var(--cd-ink-soft) !important;
+    border-color: var(--cd-border) !important;
+}
+
+.bus-directory-page .directory-select .select-chevron {
+    font-size: 11px !important;
+    color: var(--cd-ink-muted) !important;
+}
+
+.bus-directory-page .filter-chip-toggle,
+.bus-directory-page .filter-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px !important;
+    padding: 0 16px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--cd-border) !important;
+    background: var(--cd-surface-alt) !important;
+    color: var(--cd-ink) !important;
+    font-size: 13.5px !important;
+    font-weight: 650 !important;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.bus-directory-page .filter-chip-toggle i {
+    color: var(--cd-accent);
+}
+
+.bus-directory-page .filter-chip-toggle:hover,
+.bus-directory-page .filter-clear:hover {
+    border-color: var(--cd-border-strong) !important;
+    transform: translateY(-1px);
+}
+
+.bus-directory-page .filter-chip-toggle.is-active {
+    background: linear-gradient(135deg, var(--cd-accent-2), var(--cd-accent)) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+.bus-directory-page--public .filter-chip-toggle.is-active,
+html.accessibility-dark-mode .bus-directory-page .filter-chip-toggle.is-active {
+    color: #041326 !important;
+}
+
+.bus-directory-page .filter-chip-toggle.is-active i {
+    color: inherit !important;
+}
+
+.bus-directory-page .directory-toolbar {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px !important;
+    margin-top: 14px !important;
+    padding-top: 14px !important;
+    border-top: 1px solid var(--cd-border) !important;
+}
+
+.bus-directory-page .directory-toolbar-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--cd-ink-soft);
+}
+
+.bus-directory-page .directory-toolbar-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.bus-directory-page .view-switcher {
+    display: inline-flex;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--cd-surface-alt);
+    border: 1px solid var(--cd-border);
+    gap: 4px;
+}
+
+.bus-directory-page .view-toggle {
+    min-height: 36px !important;
+    padding: 0 13px !important;
+    border-radius: 9px !important;
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .view-toggle i {
+    font-size: 13px !important;
+    color: inherit !important;
+}
+
+.bus-directory-page .view-toggle.is-active {
+    background: var(--cd-accent) !important;
+    border-color: transparent !important;
+    color: #ffffff !important;
+}
+
+.bus-directory-page--public .view-toggle.is-active {
+    color: #061b31 !important;
+}
+
+.bus-directory-page .directory-results-meta {
+    padding: 14px 2px 16px !important;
+    font-size: 13px !important;
+    color: var(--cd-ink-soft) !important;
+    flex-wrap: wrap;
+}
+
+.bus-directory-page .results-tip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.bus-directory-page .results-tip i {
+    color: var(--cd-accent);
+}
+
+/* ---------- Tarjetas de Unidades / Rutas ---------- */
+.bus-directory-page .bus-grid {
+    gap: 16px !important;
+}
+
+.bus-directory-page .bus-card {
+    position: relative;
+    border-radius: 18px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    box-shadow: var(--cd-shadow) !important;
+}
+
+.bus-directory-page .bus-card::before {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: linear-gradient(180deg, var(--cd-accent-2), var(--cd-accent-cyan));
+    opacity: 0.78;
+    content: "";
+    transition: opacity 180ms ease;
+}
+
+.bus-directory-page .bus-card:hover,
+.bus-directory-page .bus-card.is-open {
+    border-color: var(--cd-accent) !important;
+    box-shadow: var(--cd-shadow-hover) !important;
+}
+
+.bus-directory-page .bus-card:hover::before,
+.bus-directory-page .bus-card.is-open::before {
+    opacity: 1;
+}
+
+.bus-directory-page .bus-card-trigger {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 10px 14px !important;
+    padding: 20px 22px !important;
+}
+
+.bus-directory-page .bus-card-top {
+    grid-column: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+}
+
+.bus-directory-page .bus-card-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--cd-accent-soft);
+    color: var(--cd-ink) !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+}
+
+.bus-directory-page .bus-card-id i,
+.bus-directory-page .bus-card-id > span {
+    color: var(--cd-accent) !important;
+    font-size: 11.5px !important;
+}
+
+.bus-directory-page .bus-card-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+.bus-directory-page .bus-stops-pill,
+.bus-directory-page .bus-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.bus-directory-page .bus-stops-pill {
+    background: var(--cd-surface-muted);
+    color: var(--cd-ink-soft);
+    border: 1px solid var(--cd-border);
+}
+
+.bus-directory-page .bus-stops-pill i {
+    color: var(--cd-accent);
+    font-size: 11px;
+}
+
+.bus-directory-page .bus-status-pill.is-verified {
+    background: var(--cd-verified-soft);
+    color: var(--cd-verified);
+    border: 1px solid rgba(45, 140, 240, 0.25);
+}
+
+.bus-directory-page .bus-status-pill.is-pending {
+    background: var(--cd-amber-soft);
+    color: var(--cd-amber);
+    border: 1px solid rgba(26, 115, 232, 0.22);
+}
+
+.bus-directory-page .bus-card-heading {
+    grid-column: 1;
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.bus-directory-page .bus-card-plate,
+.bus-directory-page .bus-card-route-title {
+    font-family: var(--cd-font-display) !important;
+    font-size: 22px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.015em !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page .bus-card-route {
+    font-size: 13.5px !important;
+    font-weight: 500;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .bus-card-route i {
+    color: var(--cd-accent) !important;
+    font-size: 12.5px !important;
+}
+
+.bus-directory-page .bus-card-toggle {
+    grid-row: 1 / span 2 !important;
+    grid-column: 2 !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 12px !important;
+    background: var(--cd-accent-soft) !important;
+    border: 1px solid var(--cd-border) !important;
+    color: var(--cd-accent) !important;
+    font-size: 13px !important;
+    transition: transform 220ms ease, background-color 180ms ease, color 180ms ease !important;
+}
+
+.bus-directory-page .bus-card.is-open .bus-card-toggle {
+    background: var(--cd-accent) !important;
+    color: #ffffff !important;
+    transform: rotate(180deg) !important;
+}
+
+.bus-directory-page--public .bus-card.is-open .bus-card-toggle {
+    color: #061b31 !important;
+}
+
+/* ---------- Panel Desplegable de Detalles ---------- */
+.bus-directory-page .bus-card-details {
+    filter: none !important;
+    transition: grid-template-rows 300ms cubic-bezier(0.2, 0.75, 0.25, 1), opacity 220ms ease !important;
+}
+
+.bus-directory-page .bus-detail-grid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) !important;
+    gap: 10px !important;
+    padding: 16px 22px !important;
+    border-top: 1px solid var(--cd-border) !important;
+    background: var(--cd-surface-alt);
+}
+
+.bus-directory-page .bus-detail-grid > span {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--cd-surface);
+    border: 1px solid var(--cd-border);
+    gap: 10px !important;
+    align-items: center !important;
+}
+
+.bus-directory-page .bus-detail-grid > span > i {
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    margin-top: 0 !important;
+    border-radius: 8px;
+    background: var(--cd-accent-soft);
+    color: var(--cd-accent) !important;
+    font-size: 12.5px !important;
+}
+
+.bus-directory-page .bus-detail-grid small {
+    font-size: 11px !important;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--cd-ink-muted) !important;
+}
+
+.bus-directory-page .bus-detail-grid strong {
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page .bus-neighborhoods {
+    padding: 16px 22px 20px !important;
+    border-top: 1px solid var(--cd-border);
+}
+
+.bus-directory-page .bus-neighborhoods-title {
+    margin-bottom: 11px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .bus-neighborhoods-title i {
+    color: var(--cd-accent) !important;
+}
+
+.bus-directory-page .bus-card .barrios {
+    gap: 8px !important;
+}
+
+.bus-directory-page .bus-card .barrios li {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px !important;
+    border-radius: 9px !important;
+    background: var(--cd-surface-muted) !important;
+    border: 1px solid var(--cd-border) !important;
+    color: var(--cd-ink) !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+}
+
+.bus-directory-page .bus-card .barrios li:first-child {
+    border-color: var(--cd-accent);
+    background: var(--cd-accent-soft) !important;
+}
+
+.bus-directory-page .bus-card .barrios li:last-child:not(:first-child) {
+    border-color: var(--cd-accent-cyan);
+    background: rgba(45, 140, 240, 0.16) !important;
+}
+
+.bus-directory-page .results-live-dot {
+    background: var(--cd-accent-cyan) !important;
+    box-shadow: 0 0 8px rgba(45, 140, 240, 0.5) !important;
+}
+
+.bus-directory-page .bus-card .barrios li:not(:last-child)::after {
+    content: "→";
+    font-size: 11px;
+    opacity: 0.55;
+    margin-left: 2px;
+}
+
+.bus-directory-page .bus-no-neighborhoods {
+    padding: 14px 22px 18px !important;
+    font-size: 13px !important;
+    color: var(--cd-ink-muted) !important;
+}
+
+/* ---------- Vista de Lista / Tabla ---------- */
+.bus-directory-page .bus-grid.is-list .bus-card-trigger {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    align-items: center;
+    padding: 16px 22px !important;
+}
+
+.bus-directory-page .bus-grid.is-list .bus-card-top {
+    grid-column: 1;
+}
+
+.bus-directory-page .bus-grid.is-list .bus-card-heading {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 16px;
+}
+
+.bus-directory-page .bus-grid.is-list .bus-card-toggle {
+    grid-row: 1 !important;
+    grid-column: 3 !important;
+}
+
+.bus-directory-page .bus-table-wrap {
+    border-radius: 18px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    box-shadow: var(--cd-shadow) !important;
+}
+
+.bus-directory-page .bus-table-wrap th {
+    padding: 14px 16px !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.08em !important;
+    color: var(--cd-ink-soft) !important;
+    background: var(--cd-surface-muted) !important;
+    border-bottom: 1px solid var(--cd-border) !important;
+}
+
+.bus-directory-page .bus-table-wrap td {
+    padding: 14px 16px !important;
+    font-size: 13.5px !important;
+    color: var(--cd-ink) !important;
+    border-bottom: 1px solid var(--cd-border) !important;
+}
+
+/* ---------- Estados Vacíos y Sin Resultados ---------- */
+.bus-directory-page .directory-empty,
+.bus-directory-page .directory-no-results {
+    border-radius: 18px !important;
+    padding: 32px 24px !important;
+    background: var(--cd-surface) !important;
+    border: 1px solid var(--cd-border) !important;
+    box-shadow: var(--cd-shadow) !important;
+}
+
+.bus-directory-page .empty-kicker {
+    font-size: 11.5px !important;
+}
+
+.bus-directory-page .directory-empty h3,
+.bus-directory-page .directory-no-results strong {
+    font-family: var(--cd-font-display) !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page .directory-empty > p,
+.bus-directory-page .directory-no-results p {
+    font-size: 14px !important;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .empty-action,
+.bus-directory-page .no-results-reset {
+    min-height: 40px !important;
+    padding: 0 18px !important;
+    border-radius: 11px !important;
+    font-size: 13.5px !important;
+    font-weight: 700 !important;
+}
+
+/* ---------- Footer ---------- */
+.bus-directory-page .directory-footer {
+    border-top: 1px solid var(--cd-border) !important;
+    background: var(--cd-surface) !important;
+}
+
+.bus-directory-page .directory-footer-inner {
+    width: min(100% - 64px, 1240px) !important;
+    min-height: 86px !important;
+}
+
+.bus-directory-page .directory-footer-copy {
+    font-size: 13px !important;
+    color: var(--cd-ink-soft) !important;
+}
+
+.bus-directory-page .directory-footer-links {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.bus-directory-page .directory-footer-home {
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cd-border);
+    background: var(--cd-surface-alt);
+    font-size: 13px !important;
+    font-weight: 650 !important;
+    color: var(--cd-ink) !important;
+}
+
+.bus-directory-page .directory-footer-home:hover {
+    border-color: var(--cd-accent);
+    color: var(--cd-accent) !important;
+}
+
+@media (max-width: 980px) {
+    .bus-directory-page .directory-subnav,
+    .bus-directory-page .directory-main,
+    .bus-directory-page .directory-footer-inner {
+        width: min(100% - 40px, 1184px) !important;
+    }
+
+    .bus-directory-page .directory-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .bus-directory-page .bus-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+@media (max-width: 650px) {
+    .bus-directory-page .directory-subnav,
+    .bus-directory-page .directory-main,
+    .bus-directory-page .directory-footer-inner {
+        width: calc(100% - 28px) !important;
+    }
+
+    .bus-directory-page .directory-overview {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .bus-directory-page .directory-select {
+        flex: 1 1 100%;
+    }
+
+    .bus-directory-page .filter-chip-toggle,
+    .bus-directory-page .filter-clear {
+        flex: 1 1 auto;
+    }
+
+    .bus-directory-page .bus-card-trigger {
+        padding: 16px !important;
+    }
+
+    .bus-directory-page .bus-detail-grid,
+    .bus-directory-page .bus-neighborhoods {
+        padding-inline: 16px !important;
+    }
+
+    .bus-directory-page .bus-grid.is-list .bus-card-trigger {
+        grid-template-columns: minmax(0, 1fr) auto !important;
+    }
+
+    .bus-directory-page .bus-grid.is-list .bus-card-top,
+    .bus-directory-page .bus-grid.is-list .bus-card-heading {
+        grid-column: 1;
+    }
+
+    .bus-directory-page .bus-grid.is-list .bus-card-toggle {
+        grid-column: 2 !important;
+        grid-row: 1 / span 2 !important;
+    }
+}

@@ -76,6 +76,9 @@ public class NotificacionService {
 
     @Transactional(readOnly = true)
     public List<NotificacionDTO> listarParaUsuario(Long usuarioId) {
+        if (usuarioId == null) {
+            return List.of();
+        }
         userPresenceService.registrarActividad(usuarioId);
         return notificacionRepository.findByUsuarioIdOrderByIdDesc(usuarioId).stream()
                 .map(this::convertirADTO)
@@ -84,6 +87,9 @@ public class NotificacionService {
 
     @Transactional(readOnly = true)
     public List<NotificacionDTO> listarNoLeidas(Long usuarioId) {
+        if (usuarioId == null) {
+            return List.of();
+        }
         userPresenceService.registrarActividad(usuarioId);
         return notificacionRepository.findByUsuarioIdAndLeidoFalseOrderByIdDesc(usuarioId).stream()
                 .map(this::convertirADTO)
@@ -92,11 +98,17 @@ public class NotificacionService {
 
     @Transactional(readOnly = true)
     public long contarNoLeidas(Long usuarioId) {
+        if (usuarioId == null) {
+            return 0L;
+        }
         return notificacionRepository.countByUsuario_IdAndLeidoFalse(usuarioId);
     }
 
     @Transactional
     public void marcarComoLeida(Long notificacionId, Long usuarioId) {
+        if (usuarioId == null) {
+            return;
+        }
         if (notificacionId == null || notificacionId <= 0) {
             throw new AulaException("El identificador de la notificación no es válido.", "VALIDATION_ERROR");
         }
@@ -111,15 +123,10 @@ public class NotificacionService {
 
     @Transactional
     public void marcarTodasComoLeidas(Long usuarioId) {
-        List<Notificacion> noLeidas = notificacionRepository.findByUsuarioIdAndLeidoFalseOrderByIdDesc(usuarioId);
-        LocalDateTime ahora = LocalDateTime.now();
-        for (Notificacion n : noLeidas) {
-            n.setLeido(true);
-            n.setFechaLeido(ahora);
+        if (usuarioId == null) {
+            return;
         }
-        if (!noLeidas.isEmpty()) {
-            notificacionRepository.saveAll(noLeidas);
-        }
+        notificacionRepository.marcarTodasComoLeidas(usuarioId, LocalDateTime.now());
     }
 
     private NotificacionDTO convertirADTO(Notificacion n) {

@@ -96,12 +96,20 @@ test("status and route filters reach the API and updated reports leave the activ
     });
   });
 
+  await page.route("**/e2e-incidentes.js", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      body: fs.readFileSync(incidentScript, "utf8")
+    });
+  });
+
   await page.goto("/");
   await page.setContent(incidentPageMarkup());
   await page.addStyleTag({ content: fs.readFileSync(incidentStyles, "utf8") });
   await page.locator("#filtroEstado").selectOption("PENDIENTE");
   await page.locator("#filtroRuta").fill("Centro");
-  await page.addScriptTag({ path: incidentScript });
+  await page.addScriptTag({ url: "/e2e-incidentes.js" });
 
   await expect(page.locator(".report-id")).toHaveText("REPORTE #17");
   expect(getRequests[0].get("estado")).toBe("PENDIENTE");
@@ -181,10 +189,18 @@ test("updating the last filtered row returns pagination to the last available pa
     });
   });
 
+  await page.route("**/e2e-incidentes.js", async route => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      body: fs.readFileSync(incidentScript, "utf8")
+    });
+  });
+
   await page.goto("/");
   await page.setContent(incidentPageMarkup());
   await page.locator("#filtroEstado").selectOption("PENDIENTE");
-  await page.addScriptTag({ path: incidentScript });
+  await page.addScriptTag({ url: "/e2e-incidentes.js" });
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.locator(".report-id")).toHaveText("REPORTE #21");
 

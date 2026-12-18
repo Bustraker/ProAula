@@ -3,13 +3,14 @@ package com.proaula.aula.Service;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Deque;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,28 +32,31 @@ import com.proaula.aula.dto.UbicacionBusReporteRequest;
 @Service
 public class LlegadaBusService {
     private static final Duration REPORT_TTL = Duration.ofSeconds(90);
-    private static final Duration SAMPLE_WINDOW = Duration.ofSeconds(90);
-    private static final Duration MAX_SAMPLE_GAP = Duration.ofSeconds(45);
     private static final Duration MIN_REPORT_INTERVAL = Duration.ofSeconds(5);
     private static final double MAX_ROUTE_DISTANCE_METERS = 250;
-    private static final double MIN_SPEED_METERS_PER_SECOND = 0.6;
-    private static final double MAX_SPEED_METERS_PER_SECOND = 22;
     private static final int MAX_REPORTS = 5000;
     private static final int MAX_ARRIVALS = 3;
 
     private final RutaRepository rutaRepository;
     private final RutaParadaRepository rutaParadaRepository;
+    private final LiveLocationReportStore reportStore;
     private final Clock clock;
-    private final Map<ReportKey, ReportState> reports = new ConcurrentHashMap<>();
 
     @Autowired
-    public LlegadaBusService(RutaRepository rutaRepository, RutaParadaRepository rutaParadaRepository) {
-        this(rutaRepository, rutaParadaRepository, Clock.systemUTC());
+    public LlegadaBusService(RutaRepository rutaRepository, RutaParadaRepository rutaParadaRepository,
+                             LiveLocationReportStore reportStore) {
+        this(rutaRepository, rutaParadaRepository, reportStore, Clock.systemUTC());
     }
 
     LlegadaBusService(RutaRepository rutaRepository, RutaParadaRepository rutaParadaRepository, Clock clock) {
+        this(rutaRepository, rutaParadaRepository, new InMemoryLiveLocationReportStore(), clock);
+    }
+
+    LlegadaBusService(RutaRepository rutaRepository, RutaParadaRepository rutaParadaRepository,
+                      LiveLocationReportStore reportStore, Clock clock) {
         this.rutaRepository = rutaRepository;
         this.rutaParadaRepository = rutaParadaRepository;
+        this.reportStore = reportStore;
         this.clock = clock;
     }
 
@@ -69,7 +73,7 @@ public class LlegadaBusService {
                 null, 0, List.of());
         }
 
-        List<ReportSnapshot> activos = reportesDeRuta(rutaId, sentido, ahora);
+        List<LiveLocationReport> activos = reportesDeRuta(rutaId, sentido, ahora);
         if (activos.isEmpty()) {
             return respuesta(ruta, sentido, "SIN_REPORTES",
                 "No hay reportes recientes de pasajeros en esta ruta; el recorrido seleccionado sigue visible.",
@@ -78,14 +82,14 @@ public class LlegadaBusService {
 
         UbicacionBusEstimada ubicacionEstimada = estimarUbicacion(activos, paradas);
         List<LlegadaParadaEstimada> llegadas = new ArrayList<>();
-        Instant actualizadoEn = activos.stream().map(ReportSnapshot::actualizadoEn)
+        Instant actualizadoEn = activos.stream().map(reporte -> reporte.actualizadoEn())
             .max(Comparator.naturalOrder()).orElse(null);
         for (TrackStop parada : paradas) {
             if (llegadas.size() >= MAX_ARRIVALS) {
                 break;
             }
             List<ArrivalCandidate> candidatas = new ArrayList<>();
-            for (ReportSnapshot reporte : activos) {
+            for (LiveLocationReport reporte : activos) {
                 Integer minutos = reporte.minutosHasta(parada.progresoMetros);
                 if (minutos != null) {
                     candidatas.add(new ArrivalCandidate(minutos, reporte.confianza()));
@@ -107,7 +111,7 @@ public class LlegadaBusService {
         }
 
         if (llegadas.isEmpty()) {
-            boolean movimientoValido = activos.stream().anyMatch(ReportSnapshot::tieneVelocidadValida);
+            boolean movimientoValido = activos.stream().anyMatch(reporte -> reporte.tieneVelocidadValida());
             return respuesta(ruta, sentido,
                 movimientoValido ? "SIN_PARADAS_PENDIENTES" : "SIN_VELOCIDAD",
                 movimientoValido
@@ -133,40 +137,37 @@ public class LlegadaBusService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                 "Esta ruta no tiene dos paradas activas con coordenadas registradas.");
         }
-        ReportKey key = new ReportKey(rutaId, sentido, reportante);
-        ReportState anterior = reports.get(key);
-        Projection projection = proyectar(ubicacion.latitud(), ubicacion.longitud(), paradas,
-            anterior == null ? null : anterior.progresoMetros);
-        if (projection.distanciaMetros > MAX_ROUTE_DISTANCE_METERS + ubicacion.precisionMetros()) {
-            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                "La ubicación está demasiado lejos del recorrido registrado y no se compartió.");
-        }
         if (ruta.getNombre() == null || ruta.getNombre().isBlank()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La ruta no tiene un nombre válido.");
         }
-        synchronized (reports) {
-            if (reports.get(key) == null && reports.size() >= MAX_REPORTS) {
-                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "El servicio de reportes está temporalmente ocupado. Inténtalo más tarde.");
-            }
-            reports.compute(key, (ignored, existente) -> {
-                ReportState estado = existente == null ? new ReportState() : existente;
-                synchronized (estado) {
-                    if (estado.actualizadoEn != null
-                            && Duration.between(estado.actualizadoEn, ahora).compareTo(MIN_REPORT_INTERVAL) < 0) {
-                        throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                            "Espera unos segundos antes de compartir otra actualización.");
-                    }
-                    estado.actualizar(projection.progresoMetros, ahora);
-                    return estado;
+        String reportanteHash = hashReportante(reportante);
+        String reportKey = claveReporte(rutaId, sentido, reportanteHash);
+        Optional<LiveLocationReport> actualizado = reportStore.update(
+            reportKey, ahora, REPORT_TTL, MAX_REPORTS, anterior -> {
+                Projection projection = proyectar(ubicacion.latitud(), ubicacion.longitud(), paradas,
+                    anterior == null ? null : anterior.progresoMetros());
+                if (projection.distanciaMetros > MAX_ROUTE_DISTANCE_METERS + ubicacion.precisionMetros()) {
+                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                        "La ubicación está demasiado lejos del recorrido registrado y no se compartió.");
                 }
+                if (anterior != null
+                        && Duration.between(anterior.actualizadoEn(), ahora).compareTo(MIN_REPORT_INTERVAL) < 0) {
+                    throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "Espera unos segundos antes de compartir otra actualización.");
+                }
+                return anterior == null
+                    ? LiveLocationReport.inicial(projection.progresoMetros, ahora)
+                    : anterior.avanzar(projection.progresoMetros, ahora);
             });
+        if (actualizado.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "El servicio de reportes está temporalmente ocupado. Inténtalo más tarde.");
         }
     }
 
     public void detenerReportes(String reportante) {
         if (reportante != null && !reportante.isBlank()) {
-            reports.keySet().removeIf(key -> key.reportante.equals(reportante));
+            reportStore.removeBySuffix("|" + hashReportante(reportante));
         }
     }
 
@@ -215,29 +216,12 @@ public class LlegadaBusService {
         return resultado;
     }
 
-    private List<ReportSnapshot> reportesDeRuta(Long rutaId, RutaParada.Sentido sentido, Instant ahora) {
-        List<ReportSnapshot> resultado = new ArrayList<>();
-        reports.forEach((key, state) -> {
-            if (key.rutaId.equals(rutaId) && key.sentido == sentido) {
-                synchronized (state) {
-                    if (state.actualizadoEn != null
-                            && Duration.between(state.actualizadoEn, ahora).compareTo(REPORT_TTL) <= 0) {
-                        resultado.add(state.snapshot());
-                    }
-                }
-            }
-        });
-        return resultado;
+    private List<LiveLocationReport> reportesDeRuta(Long rutaId, RutaParada.Sentido sentido, Instant ahora) {
+        return reportStore.findByPrefix(prefijoReportes(rutaId, sentido), ahora, REPORT_TTL);
     }
 
     private void eliminarReportesExpirados(Instant ahora) {
-        reports.entrySet().removeIf(entry -> {
-            ReportState state = entry.getValue();
-            synchronized (state) {
-                return state.actualizadoEn == null
-                    || Duration.between(state.actualizadoEn, ahora).compareTo(REPORT_TTL) > 0;
-            }
-        });
+        reportStore.removeExpired(ahora, REPORT_TTL);
     }
 
     private Projection proyectar(double latitud, double longitud, List<TrackStop> paradas, Double progresoAnterior) {
@@ -266,11 +250,11 @@ public class LlegadaBusService {
         return mejor;
     }
 
-    private UbicacionBusEstimada estimarUbicacion(List<ReportSnapshot> reportes, List<TrackStop> paradas) {
-        ReportSnapshot reciente = reportes.stream()
-            .max(Comparator.comparing(ReportSnapshot::actualizadoEn))
+    private UbicacionBusEstimada estimarUbicacion(List<LiveLocationReport> reportes, List<TrackStop> paradas) {
+        LiveLocationReport reciente = reportes.stream()
+            .max(Comparator.comparing((LiveLocationReport reporte) -> reporte.actualizadoEn()))
             .orElseThrow();
-        double progreso = reciente.progresoMetros;
+        double progreso = reciente.progresoMetros();
         TrackStop inicio = paradas.get(0);
         for (int indice = 1; indice < paradas.size(); indice++) {
             TrackStop fin = paradas.get(indice);
@@ -283,7 +267,7 @@ public class LlegadaBusService {
                 double longitud = inicio.parada.getLongitud()
                     + fraccion * (fin.parada.getLongitud() - inicio.parada.getLongitud());
                 return new UbicacionBusEstimada(redondearCoordenada(latitud), redondearCoordenada(longitud),
-                    reciente.actualizadoEn, reciente.confianza());
+                    reciente.actualizadoEn(), reciente.confianza());
             }
             inicio = fin;
         }
@@ -318,7 +302,22 @@ public class LlegadaBusService {
         return radio * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    private record ReportKey(Long rutaId, RutaParada.Sentido sentido, String reportante) {
+    private String prefijoReportes(Long rutaId, RutaParada.Sentido sentido) {
+        return rutaId + "|" + sentido.name() + "|";
+    }
+
+    private String claveReporte(Long rutaId, RutaParada.Sentido sentido, String reportanteHash) {
+        return prefijoReportes(rutaId, sentido) + reportanteHash;
+    }
+
+    private String hashReportante(String reportante) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(reportante.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is required for live report keys.", ex);
+        }
     }
 
     private record TrackStop(Parada parada, double progresoMetros) {
@@ -333,71 +332,4 @@ public class LlegadaBusService {
         }
     }
 
-    private record ReportSnapshot(double progresoMetros, Instant actualizadoEn, List<ProgressSample> muestras) {
-        Integer minutosHasta(double progresoParada) {
-            Double velocidad = velocidadMetrosPorSegundo();
-            if (velocidad == null || progresoParada <= progresoMetros) {
-                return null;
-            }
-            return Math.max(1, (int) Math.ceil((progresoParada - progresoMetros) / velocidad / 60.0));
-        }
-
-        boolean tieneVelocidadValida() {
-            return velocidadMetrosPorSegundo() != null;
-        }
-
-        private Double velocidadMetrosPorSegundo() {
-            if (muestras.size() < 2) {
-                return null;
-            }
-            ProgressSample primera = muestras.get(0);
-            ProgressSample ultima = muestras.get(muestras.size() - 1);
-            double segundos = Duration.between(primera.instante, ultima.instante).toMillis() / 1000.0;
-            double avance = ultima.progresoMetros - primera.progresoMetros;
-            double velocidad = segundos > 0 ? avance / segundos : 0;
-            if (velocidad < MIN_SPEED_METERS_PER_SECOND || velocidad > MAX_SPEED_METERS_PER_SECOND) {
-                return null;
-            }
-            return velocidad;
-        }
-
-        String confianza() {
-            return muestras.size() >= 3
-                    && Duration.between(muestras.get(0).instante, muestras.get(muestras.size() - 1).instante)
-                        .compareTo(Duration.ofSeconds(30)) >= 0
-                ? "MEDIA" : "BAJA";
-        }
-    }
-
-    private static final class ReportState {
-        private final Deque<ProgressSample> muestras = new ArrayDeque<>();
-        private double progresoMetros;
-        private Instant actualizadoEn;
-
-        private void actualizar(double nuevoProgreso, Instant instante) {
-            if (actualizadoEn != null
-                    && Duration.between(actualizadoEn, instante).compareTo(MAX_SAMPLE_GAP) > 0) {
-                muestras.clear();
-            }
-            progresoMetros = Math.max(progresoMetros, nuevoProgreso);
-            actualizadoEn = instante;
-            if (muestras.isEmpty() || Duration.between(muestras.getLast().instante, instante)
-                    .compareTo(MIN_REPORT_INTERVAL) >= 0) {
-                muestras.addLast(new ProgressSample(progresoMetros, instante));
-            }
-            while (muestras.size() > 6
-                    || (!muestras.isEmpty()
-                        && Duration.between(muestras.getFirst().instante, instante).compareTo(SAMPLE_WINDOW) > 0)) {
-                muestras.removeFirst();
-            }
-        }
-
-        private ReportSnapshot snapshot() {
-            List<ProgressSample> copia = new ArrayList<>(muestras);
-            return new ReportSnapshot(progresoMetros, actualizadoEn, copia);
-        }
-    }
-
-    private record ProgressSample(double progresoMetros, Instant instante) {
-    }
 }

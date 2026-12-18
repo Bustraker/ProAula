@@ -76,7 +76,7 @@ test("analytics dashboard renders live indicators and filters monthly activity",
   await page.clock.install();
   await page.setContent(pageMarkup);
   await page.addScriptTag({
-    path: path.resolve(__dirname, "../../src/main/resources/static/js/reports-dashboard.js")
+    url: "/js/reports-dashboard.js"
   });
   await page.evaluate(() => document.dispatchEvent(new Event("DOMContentLoaded")));
 

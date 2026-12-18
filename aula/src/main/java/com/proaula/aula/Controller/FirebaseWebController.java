@@ -4,10 +4,13 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.proaula.aula.Service.AdminPushNotificationService;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -50,11 +53,11 @@ public class FirebaseWebController {
         return response;
     }
 
-    @GetMapping(value = "/firebase-messaging-sw.js", produces = "application/javascript")
-    public String serviceWorker() {
+    @GetMapping("/firebase-messaging-sw.js")
+    public ResponseEntity<String> serviceWorker() {
         try {
             String config = objectMapper.writeValueAsString(firebaseConfig.asFirebaseConfig());
-            return """
+            String script = """
                 importScripts("https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js");
                 importScripts("https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging-compat.js");
                 firebase.initializeApp(%s);
@@ -63,17 +66,22 @@ public class FirebaseWebController {
                   const notification = payload.notification || {};
                   self.registration.showNotification(notification.title || "Bustraker", {
                     body: notification.body || "Hay una solicitud ADMIN para revisar.",
-                    icon: "/images/bustraker-logo-full.png",
+                    icon: "/images/bustraker-logo-definitivo.png",
                     data: payload.data || { link: "/admin/solicitudes-codigo" }
                   });
                 });
                 self.addEventListener("notificationclick", event => {
                   event.notification.close();
-                  const target = event.notification.data && event.notification.data.link
+                  const rawTarget = event.notification.data && typeof event.notification.data.link === "string"
                     ? event.notification.data.link : "/admin/solicitudes-codigo";
+                  const target = /^\\/(?!\\/)/.test(rawTarget) ? rawTarget : "/admin/solicitudes-codigo";
                   event.waitUntil(clients.openWindow(target));
                 });
                 """.formatted(config);
+            return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .contentType(new MediaType("application", "javascript", StandardCharsets.UTF_8))
+                .body(script);
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("Could not serialize public Firebase configuration.", exception);
         }

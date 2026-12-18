@@ -32,7 +32,7 @@ public class AvisoFavoritoService {
 
     @Transactional
     public void notificarIncidenteNuevo(Incidente incidente) {
-        if (incidente.getRuta() == null) {
+        if (incidente == null || incidente.getRuta() == null || incidente.getRuta().getId() == null) {
             return;
         }
         String titulo = incidente.getTitulo() == null ? "Incidente reportado" : incidente.getTitulo();
@@ -43,7 +43,7 @@ public class AvisoFavoritoService {
 
     @Transactional
     public void notificarCambioDeEstado(Incidente incidente) {
-        if (incidente.getRuta() == null) {
+        if (incidente == null || incidente.getRuta() == null || incidente.getRuta().getId() == null) {
             return;
         }
         String titulo = "Actualización de incidente en tu ruta favorita";
@@ -54,6 +54,9 @@ public class AvisoFavoritoService {
 
     @Transactional
     public void notificarCambioDeRuta(Ruta ruta) {
+        if (ruta == null || ruta.getId() == null) {
+            return;
+        }
         notificarUsuariosDeRuta(
                 ruta,
                 "Cambios en tu ruta favorita",
@@ -63,6 +66,9 @@ public class AvisoFavoritoService {
 
     @Transactional(readOnly = true)
     public List<AvisoFavoritoResponse> listar(Long usuarioId) {
+        if (usuarioId == null) {
+            return List.of();
+        }
         return notificacionRepository.findTop5ByUsuario_IdAndTipoOrderByIdDesc(usuarioId, TIPO).stream()
                 .map(notificacion -> new AvisoFavoritoResponse(
                         notificacion.getId(),
@@ -74,6 +80,9 @@ public class AvisoFavoritoService {
 
     @Transactional(readOnly = true)
     public long contarNoLeidos(Long usuarioId) {
+        if (usuarioId == null) {
+            return 0L;
+        }
         return notificacionRepository.countByUsuario_IdAndTipoAndLeidoFalse(usuarioId, TIPO);
     }
 

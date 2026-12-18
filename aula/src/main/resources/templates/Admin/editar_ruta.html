@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Edita y verifica rutas de transporte en Bustraker.">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <title>Editar rutas · Bustraker Admin</title>
-    <link rel="stylesheet" th:href="@{/css/style_editar_ruta.css(v='routes-editor-20261005-3')}">
+    <link rel="stylesheet" th:href="@{/css/style_editar_ruta.css(v='routes-editor-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="route-editor-page" data-accessibility-scope="admin">
     <div class="route-editor-shell">
@@ -22,6 +22,8 @@
         <main class="route-editor-main">
             <header class="route-editor-topbar">
                 <div class="route-editor-breadcrumb">
+                    <a th:href="@{/index_2}">Administración</a>
+                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
                     <a th:href="@{/rutas/admin}">Rutas</a>
                     <i class="fas fa-chevron-right" aria-hidden="true"></i>
                     <span>Editor de recorridos</span>
@@ -30,6 +32,11 @@
                     <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Volver a gestión de rutas</span>
                 </a>
             </header>
+            <nav class="legacy-context-nav route-context-nav" aria-label="Gestión de red de rutas">
+                <a th:href="@{/rutas/admin}"><i class="fas fa-list-ul" aria-hidden="true"></i> Gestión de rutas</a>
+                <a class="is-active" aria-current="page" th:href="@{/editar-ruta}"><i class="fas fa-pen-ruler" aria-hidden="true"></i> Editor de recorridos</a>
+                <a th:href="@{/admin/coordenadas-paradas}"><i class="fas fa-location-crosshairs" aria-hidden="true"></i> Coordenadas de paradas</a>
+            </nav>
 
             <section class="route-editor-hero" aria-labelledby="routeEditorTitle">
                 <div class="route-editor-hero__copy">
@@ -103,6 +110,15 @@
                     </span>
                 </div>
 
+                <p th:if="${rutaNoEncontrada == true or errorRutaNoEncontrada == true}" class="route-editor-error" role="alert">
+                    <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                    No se encontró la ruta solicitada. Selecciona una ruta del listado para editarla.
+                </p>
+                <div th:if="${mensaje}" class="route-editor-warning route-editor-warning--success" role="status">
+                    <i class="fas fa-circle-check" aria-hidden="true"></i>
+                    <span><strong th:text="${mensaje}">Ruta actualizada correctamente.</strong></span>
+                </div>
+
                 <div class="route-editor-layout" th:if="${ruta != null}">
                     <section class="route-editor-form-panel" aria-labelledby="routeFormTitle">
                         <div class="route-editor-panel-heading">
@@ -147,6 +163,10 @@
                             <p th:if="${errorBarrios}" class="route-editor-error" role="alert">
                                 <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
                                 Usa al menos dos barrios distintos con nombres del catálogo catastral oficial.
+                            </p>
+                            <p th:if="${errorGuardado}" class="route-editor-error" role="alert">
+                                <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
+                                No se pudieron guardar los cambios de la ruta. Inténtalo de nuevo.
                             </p>
 
                             <div class="route-editor-field">

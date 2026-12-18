@@ -4,17 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Registra las coordenadas reales de las paradas para estimar llegadas en Bustraker.">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <title>Coordenadas de paradas · Bustraker Admin</title>
-    <link rel="stylesheet" th:href="@{/css/style_editar_ruta.css(v='routes-editor-20261005-3')}">
-    <link rel="stylesheet" th:href="@{/css/admin-coordenadas.css(v='1')}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style_editar_ruta.css(v='routes-editor-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-coordenadas.css(v='coord-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="route-editor-page" data-accessibility-scope="admin">
     <div class="route-editor-shell">
@@ -23,6 +26,8 @@
         <main class="route-editor-main coordinates-main">
             <header class="route-editor-topbar">
                 <div class="route-editor-breadcrumb">
+                    <a th:href="@{/index_2}">Administración</a>
+                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
                     <a th:href="@{/rutas/admin}">Rutas</a>
                     <i class="fas fa-chevron-right" aria-hidden="true"></i>
                     <span>Coordenadas de paradas</span>
@@ -31,6 +36,11 @@
                     <i class="fas fa-arrow-left" aria-hidden="true"></i><span>Volver a recorridos</span>
                 </a>
             </header>
+            <nav class="legacy-context-nav route-context-nav" aria-label="Gestión de red de rutas">
+                <a th:href="@{/rutas/admin}"><i class="fas fa-list-ul" aria-hidden="true"></i> Gestión de rutas</a>
+                <a th:href="@{/editar-ruta}"><i class="fas fa-pen-ruler" aria-hidden="true"></i> Editor de recorridos</a>
+                <a class="is-active" aria-current="page" th:href="@{/admin/coordenadas-paradas}"><i class="fas fa-location-crosshairs" aria-hidden="true"></i> Coordenadas de paradas</a>
+            </nav>
 
             <section class="coordinates-hero" aria-labelledby="coordinatesTitle">
                 <p class="route-editor-eyebrow"><span aria-hidden="true"></span> DATOS OPERATIVOS · CARTAGENA</p>
@@ -64,7 +74,34 @@
                 <div th:if="${#lists.isEmpty(paradas)}" class="coordinates-empty">
                     No hay paradas registradas. Crea y asocia las paradas a sus rutas antes de configurar sus ubicaciones.
                 </div>
-                <div th:unless="${#lists.isEmpty(paradas)}" class="coordinates-table-wrap">
+                <div th:unless="${#lists.isEmpty(paradas)}"
+                     data-admin-filter-root
+                     data-admin-filter-noun="paradas">
+                    <div class="admin-filter-bar admin-filter-bar--inset">
+                        <label class="admin-filter-bar__field" for="coordSearchInput">
+                            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+                            <input id="coordSearchInput"
+                                   type="search"
+                                   placeholder="Buscar parada, ruta o barrio…"
+                                   aria-label="Buscar parada, ruta o barrio"
+                                   data-admin-filter-search
+                                   data-admin-search-focus
+                                   autocomplete="off">
+                            <kbd>/</kbd>
+                        </label>
+                        <select id="coordStateSelect"
+                                class="admin-filter-bar__select"
+                                aria-label="Filtrar paradas por estado"
+                                data-admin-filter-select>
+                            <option value="all">Todas las paradas</option>
+                            <option value="coords-pending">Pendientes de coordenadas</option>
+                            <option value="coords-ok">Con coordenadas registradas</option>
+                            <option value="a11y-pending">Sin accesibilidad verificada</option>
+                        </select>
+                        <span id="coordMatchCount" class="admin-filter-bar__count" data-admin-filter-count>0 paradas</span>
+                    </div>
+
+                    <div class="coordinates-table-wrap">
                     <table class="coordinates-table">
                         <thead>
                             <tr>
@@ -75,7 +112,11 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr th:each="parada : ${paradas}">
+                            <tr th:each="parada : ${paradas}"
+                                data-filter-item
+                                th:attr="data-filter-text=${(parada.nombre != null ? parada.nombre : '') + ' ' + (parada.ruta != null ? parada.ruta.nombre : '') + ' ' + (parada.barrio != null ? parada.barrio : '')},
+                                         data-has-coords=${parada.latitud != null and parada.longitud != null},
+                                         data-accessibility-verified=${parada.accesibleMovilidadReducida != null}">
                                 <td>
                                     <strong th:text="${parada.nombre}">Parada</strong>
                                     <span th:text="${(parada.ruta != null ? parada.ruta.nombre : 'Sin ruta') + (parada.barrio != null ? ' · ' + parada.barrio : '')}">Ruta · Barrio</span>
@@ -83,6 +124,7 @@
                                 </td>
                                 <td>
                                     <form class="coordinates-form" method="post"
+                                          data-admin-submit-guard
                                           th:action="@{/admin/paradas/{id}/accesibilidad(id=${parada.id})}">
                                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                         <label th:for="'accesibilidad-' + ${parada.id}">Estado de accesibilidad</label>
@@ -116,6 +158,7 @@
                                 </td>
                                 <td>
                                     <form class="coordinates-form" method="post"
+                                          data-admin-submit-guard
                                           th:action="@{/admin/paradas/{id}/coordenadas(id=${parada.id})}">
                                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                         <div class="coordinates-fields">
@@ -144,6 +187,10 @@
                             </tr>
                         </tbody>
                     </table>
+                    </div>
+                    <p id="coordEmptyFilter" class="admin-filter-empty admin-filter-empty--inset" data-admin-filter-empty hidden>
+                        <i class="fas fa-filter" aria-hidden="true"></i> Ninguna parada coincide con el criterio seleccionado.
+                    </p>
                 </div>
             </section>
         </main>

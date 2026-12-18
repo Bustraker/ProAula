@@ -1,0 +1,566 @@
+/* ==========================================================================
+   BUSTRAKER CARTAGENA · DETALLE DE RUTA (/ruta/{id})
+   Estética unificada azul Bustraker, telemetría animada y mapa interactivo
+   ========================================================================== */
+
+.dr-hero-stage {
+    height: 318px;
+}
+
+.dr-corridor-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.dr-path-flow {
+    stroke-dasharray: 14 9;
+    animation: dr-flow-forward 2.6s linear infinite;
+}
+
+.dr-path-flow--return {
+    stroke-dasharray: 10 10;
+    animation: dr-flow-reverse 3.2s linear infinite;
+}
+
+@keyframes dr-flow-forward {
+    to { stroke-dashoffset: -46; }
+}
+
+@keyframes dr-flow-reverse {
+    to { stroke-dashoffset: 40; }
+}
+
+.dr-bus-unit {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dr-bus-float 8.5s ease-in-out infinite;
+    transition: opacity 240ms ease;
+}
+
+@keyframes dr-bus-float {
+    0% { transform: translate(-20px, 6px); opacity: 0.95; }
+    35% { transform: translate(145px, -16px); opacity: 1; }
+    68% { transform: translate(310px, 4px); opacity: 1; }
+    100% { transform: translate(430px, -10px); opacity: 0.95; }
+}
+
+@keyframes dr-bus-return {
+    0% { transform: translate(440px, 76px) scaleX(-1); opacity: 0.95; }
+    45% { transform: translate(220px, 118px) scaleX(-1); opacity: 1; }
+    85% { transform: translate(45px, 95px) scaleX(-1); opacity: 1; }
+    100% { transform: translate(-22px, 82px) scaleX(-1); opacity: 0.95; }
+}
+
+.dr-stop-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dr-ring-ping 2.8s ease-out infinite;
+}
+
+.dr-stop-ring--2 { animation-delay: 0.7s; }
+.dr-stop-ring--3 { animation-delay: 1.4s; }
+.dr-stop-ring--4 { animation-delay: 2.1s; }
+
+@keyframes dr-ring-ping {
+    0% { transform: scale(0.75); opacity: 0.85; }
+    100% { transform: scale(2.1); opacity: 0; }
+}
+
+.dr-track-ida,
+.dr-track-vuelta {
+    transition: opacity 280ms ease;
+}
+
+.dr-hero-stage[data-direction-focus="vuelta"] .dr-track-ida {
+    opacity: 0.14;
+}
+
+.dr-hero-stage[data-direction-focus="vuelta"] .dr-bus-unit {
+    animation-name: dr-bus-return;
+    animation-duration: 7.5s;
+}
+
+.dr-hero-stage[data-direction-focus="ida"] .dr-track-vuelta {
+    opacity: 0.14;
+}
+
+.dr-direction-block.is-dimmed {
+    opacity: 0.48;
+    transition: opacity 220ms ease;
+}
+
+.dr-direction-block.is-highlighted {
+    background: var(--bt-accent-softer);
+    transition: background-color 220ms ease;
+}
+
+/* ---------- Avisos y Fichas Informativas ---------- */
+.dr-notice-stack {
+    display: grid;
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.dr-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 16px 20px;
+    border-radius: 16px;
+    background: var(--bt-surface);
+    border: 1px solid var(--bt-border);
+    border-left: 4px solid var(--bt-accent);
+    box-shadow: var(--bt-shadow);
+    color: var(--bt-ink-soft);
+    font-size: 14px;
+    line-height: 1.58;
+}
+
+.dr-notice-icon {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border-radius: 11px;
+    background: var(--bt-accent-soft);
+    color: var(--bt-accent);
+    font-size: 16px;
+}
+
+.dr-notice strong {
+    color: var(--bt-ink);
+}
+
+.dr-badges-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.dr-status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(127, 219, 255, 0.34);
+    background: rgba(16, 74, 128, 0.56);
+    color: #eaf6ff;
+    backdrop-filter: blur(8px);
+}
+
+.dr-status-pill--code {
+    background: rgba(127, 219, 255, 0.16);
+    color: #9ce4ff;
+}
+
+.dr-accessibility-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 16px 20px;
+}
+
+.dr-accessibility-strip p {
+    margin: 0;
+    color: var(--bt-ink-soft);
+    font-size: 13.5px;
+}
+
+/* ---------- Recorrido por Barrios (Flujo Numerado) ---------- */
+.dr-barrios-card {
+    padding: 22px 24px;
+}
+
+.dr-barrios-trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dr-barrio-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: var(--bt-surface-alt);
+    border: 1px solid var(--bt-border);
+    color: var(--bt-ink);
+    font-size: 13.5px;
+    font-weight: 650;
+    transition: transform 160ms ease, border-color 160ms ease, background-color 160ms ease;
+}
+
+.dr-barrio-chip:hover {
+    transform: translateY(-1px);
+    border-color: var(--bt-accent);
+    background: var(--bt-accent-soft);
+}
+
+.dr-barrio-step {
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.dr-barrio-arrow {
+    color: var(--bt-accent);
+    font-size: 12px;
+    opacity: 0.72;
+}
+
+/* ---------- Mapa Interactivo de la Ruta ---------- */
+.dr-map-card {
+    overflow: hidden;
+}
+
+.dr-map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--bt-border);
+    background: var(--bt-surface-alt);
+}
+
+.dr-map-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dr-map-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid var(--bt-border-strong);
+    background: var(--bt-surface);
+    color: var(--bt-ink);
+    font-family: var(--bt-font-sans);
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.dr-map-btn:hover {
+    border-color: var(--bt-accent);
+}
+
+.dr-map-btn.is-active,
+.dr-map-btn[aria-pressed="true"] {
+    background: linear-gradient(135deg, #2d8cf0, #0b4f8a);
+    border-color: transparent;
+    color: #ffffff;
+}
+
+.dr-map-meta {
+    color: var(--bt-ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.dr-map-canvas {
+    position: relative;
+    width: 100%;
+    height: 410px;
+    background: linear-gradient(180deg, #061c36 0%, #0b335f 100%);
+    z-index: 1;
+}
+
+.dr-map-fallback {
+    padding: 24px;
+    background: linear-gradient(150deg, #06182e 0%, #0b3058 100%);
+    color: #e6f3ff;
+}
+
+.dr-map-fallback-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.dr-map-fallback-head strong {
+    font-family: var(--bt-font-display);
+    font-size: 16px;
+}
+
+.dr-map-fallback-track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.dr-fallback-node {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(127, 219, 255, 0.12);
+    border: 1px solid rgba(127, 219, 255, 0.28);
+    color: #eaf6ff;
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.dr-fallback-node span {
+    display: grid;
+    width: 22px;
+    height: 22px;
+    place-items: center;
+    border-radius: 6px;
+    background: #1a73e8;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+/* ---------- Tablas Ejecutivas de Flota y Paradas ---------- */
+.dr-table-card {
+    overflow: hidden;
+}
+
+.dr-card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--bt-border);
+    background: var(--bt-surface-alt);
+}
+
+.dr-card-header h3 {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    color: var(--bt-ink);
+    font-family: var(--bt-font-display);
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.dr-card-header h3 i {
+    color: var(--bt-accent);
+}
+
+.dr-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--bt-border);
+    background: var(--bt-surface);
+}
+
+.stop-accessibility-filter {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    color: var(--bt-ink);
+    font-size: 13.5px;
+    font-weight: 700;
+}
+
+.stop-accessibility-filter select {
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--bt-border-strong);
+    background: var(--bt-surface-alt);
+    color: var(--bt-ink);
+    font-family: var(--bt-font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.accessibility-filter-status {
+    color: var(--bt-ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dr-direction-block {
+    padding: 18px 22px 22px;
+    border-top: 1px solid var(--bt-border);
+}
+
+.dr-direction-block:first-of-type {
+    border-top: 0;
+}
+
+.dr-direction-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+    color: var(--bt-ink);
+    font-family: var(--bt-font-display);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.dr-direction-title i {
+    color: var(--bt-accent);
+}
+
+.dr-table-wrap {
+    overflow-x: auto;
+    border-radius: 14px;
+    border: 1px solid var(--bt-border);
+    background: var(--bt-surface);
+}
+
+.dr-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.dr-table thead th {
+    padding: 13px 15px;
+    background: var(--bt-surface-muted);
+    color: var(--bt-ink-soft);
+    border-bottom: 1px solid var(--bt-border);
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.dr-table tbody td {
+    padding: 13px 15px;
+    border-bottom: 1px solid var(--bt-border);
+    color: var(--bt-ink);
+    font-size: 13.5px;
+    vertical-align: middle;
+}
+
+.dr-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.dr-table tbody tr:hover {
+    background: var(--bt-accent-softer);
+}
+
+.dr-table tbody tr[data-stop-coord="true"] {
+    cursor: pointer;
+}
+
+.dr-order-badge {
+    display: inline-grid;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 7px;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--bt-accent-soft);
+    border: 1px solid var(--bt-border);
+    color: var(--bt-accent);
+    font-family: var(--bt-font-display);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.dr-plate-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #0b4f8a, #1a73e8);
+    color: #ffffff;
+    font-family: var(--bt-font-display);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+.dr-table small {
+    display: block;
+    margin-top: 4px;
+    color: var(--bt-ink-muted);
+    font-size: 12px;
+}
+
+.dr-empty-inline {
+    padding: 20px 22px;
+    color: var(--bt-ink-soft);
+    font-size: 14px;
+}
+
+/* Marcador personalizado Leaflet azul */
+.dr-leaflet-pin {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    border-radius: 50%;
+    border: 2.5px solid #ffffff;
+    background: #1a73e8;
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(4, 19, 38, 0.42);
+}
+
+.dr-leaflet-pin--vuelta {
+    background: #0284c7;
+}
+
+.dr-leaflet-pin--general {
+    background: #082b50;
+}
+
+@media (max-width: 650px) {
+    .dr-hero-stage {
+        height: 250px;
+    }
+
+    .dr-map-canvas {
+        height: 310px;
+    }
+
+    .dr-direction-block {
+        padding: 14px;
+    }
+}

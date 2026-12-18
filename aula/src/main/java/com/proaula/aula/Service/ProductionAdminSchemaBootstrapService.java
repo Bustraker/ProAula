@@ -11,7 +11,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.stereotype.Component;
 
-import javax.sql.DataSource;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
@@ -34,18 +33,17 @@ public class ProductionAdminSchemaBootstrapService implements ApplicationRunner 
         "classpath:db/migration/mysql/V20261111_01__create_legal_consent.sql",
         "classpath:db/migration/mysql/V20261112_01__align_user_and_legal_consent.sql",
         "classpath:db/migration/mysql/V20261114_01__create_admin_access_logs.sql",
-        "classpath:db/migration/mysql/V20261117_01__make_accessibility_status_optional.sql"
+        "classpath:db/migration/mysql/V20261117_01__make_accessibility_status_optional.sql",
+        "classpath:db/migration/mysql/V20261216_01__add_analytics_and_query_indexes.sql",
+        "classpath:db/migration/mysql/V20261217_01__add_usuario_token_version.sql"
     };
 
-    private final DataSource dataSource;
     private final ResourceLoader resourceLoader;
     private final ProductionMaintenanceLedgerService migrationLedger;
 
     public ProductionAdminSchemaBootstrapService(
-            DataSource dataSource,
             ResourceLoader resourceLoader,
             ProductionMaintenanceLedgerService migrationLedger) {
-        this.dataSource = dataSource;
         this.resourceLoader = resourceLoader;
         this.migrationLedger = migrationLedger;
     }
@@ -56,21 +54,24 @@ public class ProductionAdminSchemaBootstrapService implements ApplicationRunner 
             return;
         }
 
-        migrationLedger.initialize();
-        for (String migration : PRODUCTION_SCHEMA_MIGRATIONS) {
-            String migrationId = migration.substring(migration.lastIndexOf('/') + 1)
-                .replaceFirst("\\.sql$", "");
-            if (migrationLedger.isApplied(migrationId)) {
-                continue;
-            }
+        migrationLedger.executeWithMigrationLock(connection -> {
+            migrationLedger.initialize(connection);
+            for (String migration : PRODUCTION_SCHEMA_MIGRATIONS) {
+                String migrationId = migration.substring(migration.lastIndexOf('/') + 1)
+                    .replaceFirst("\\.sql$", "");
+                if (migrationLedger.isApplied(connection, migrationId)) {
+                    continue;
+                }
 
-            ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
-            populator.setSqlScriptEncoding(StandardCharsets.UTF_8.name());
-            populator.setContinueOnError(false);
-            populator.addScript(resourceLoader.getResource(migration));
-            populator.execute(dataSource);
-            migrationLedger.markApplied(migrationId);
-            log.info("Se aplicó la migración de producción {}.", migrationId);
-        }
+                ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+                populator.setSqlScriptEncoding(StandardCharsets.UTF_8.name());
+                populator.setContinueOnError(false);
+                populator.addScript(resourceLoader.getResource(migration));
+                populator.populate(connection);
+                migrationLedger.markApplied(connection, migrationId);
+                log.info("Se aplicó la migración de producción {}.", migrationId);
+            }
+            return null;
+        });
     }
 }

@@ -82,7 +82,11 @@
     ].filter((stop) => stop.section && stop.link);
 
     if (publicNav && homeNavLink && navigationStops.length > 0) {
+        const navLinks = Array.from(publicNav.querySelectorAll("a"));
+        let navFrame = 0;
+
         const updateActiveNavigation = () => {
+            navFrame = 0;
             const readingLine = window.scrollY + publicNav.offsetHeight + 48;
             let activeLink = homeNavLink;
 
@@ -92,13 +96,18 @@
                 }
             });
 
-            publicNav.querySelectorAll("a").forEach((link) => {
+            navLinks.forEach((link) => {
                 link.classList.toggle("is-current", link === activeLink);
             });
         };
 
-        window.addEventListener("scroll", updateActiveNavigation, { passive: true });
-        window.addEventListener("resize", updateActiveNavigation, { passive: true });
+        const scheduleNavUpdate = () => {
+            if (navFrame) return;
+            navFrame = window.requestAnimationFrame(updateActiveNavigation);
+        };
+
+        window.addEventListener("scroll", scheduleNavUpdate, { passive: true });
+        window.addEventListener("resize", scheduleNavUpdate, { passive: true });
         updateActiveNavigation();
     }
 

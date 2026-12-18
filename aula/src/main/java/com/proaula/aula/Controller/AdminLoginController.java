@@ -190,6 +190,7 @@ public class AdminLoginController {
         Usuario user = usuarioService.findByUsername(username);
         if (code == null || user == null || !usuarioService.isAdminUser(username)
                 || (code.getEmail() != null && !code.getEmail().equalsIgnoreCase(user.getEmail()))) {
+            usuarioService.verifyTimingEqualizer(password);
             log.warn("Intento de acceso ADMIN con un código o cuenta no autorizados.");
             redirectAttributes.addFlashAttribute("error", "El código o las credenciales no son válidos.");
             return "redirect:/admin-login?verified=true";

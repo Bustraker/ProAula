@@ -131,29 +131,52 @@ class RutaPersistenceIntegrationTest {
             .extracting(relacion -> relacion.getParada().getNombre())
             .first().isEqualTo("Castillogrande");
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios", Integer.class))
-            .isEqualTo(60);
+            .isEqualTo(160);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios_ordenados", Integer.class))
-            .isEqualTo(60);
+            .isEqualTo(160);
 
         List<Ruta> rutasTpc = rutaRepository.findAll().stream()
             .filter(rutaTpc -> rutaTpc.getCodigo().startsWith("TPC-"))
             .toList();
-        assertThat(rutasTpc).hasSize(20)
+        assertThat(rutasTpc).hasSize(22)
             .allSatisfy(rutaTpc -> {
                 assertThat(rutaTpc.getEstado()).isEqualTo(Ruta.Estado.ACTIVA);
                 assertThat(rutaTpc.getVerificada()).isTrue();
                 assertThat(rutaTpc.getDescripcion())
-                    .contains("Cooperativa:", "Ida:", "Vuelta:", "Fuente: listado compartido por el usuario");
+                    .contains("Cooperativa:", "Código de ruta actual:", "Ida:", "Vuelta:",
+                        "Fuente: listado compartido por el usuario");
                 assertThat(rutaTpc.isOrdenBarriosConfirmado()).isTrue();
             });
-        Ruta campestreIda = rutaRepository.findByCodigo("TPC-CAM-CEN-IDA").orElseThrow();
-        Ruta campestreVuelta = rutaRepository.findByCodigo("TPC-CAM-CEN-VUELTA").orElseThrow();
+        Ruta campestreIda = rutaRepository.findByCodigo("TPC-R28-CAM-IDA").orElseThrow();
+        Ruta campestreVuelta = rutaRepository.findByCodigo("TPC-R28-CAM-VUELTA").orElseThrow();
         assertThat(campestreIda.getBarriosOrdenados())
-            .containsExactly("EL CAMPESTRE", "EL SOCORRO", "CENTRO");
+            .containsExactly("EL CAMPESTRE", "EL BOSQUE", "LOS CARACOLES",
+                "ZARAGOCILLA", "BLAS DE LEZO", "CENTRO", "BOCAGRANDE");
         assertThat(campestreVuelta.getBarriosOrdenados())
-            .containsExactly("CENTRO", "EL SOCORRO", "EL CAMPESTRE");
+            .containsExactly("BOCAGRANDE", "CENTRO", "BLAS DE LEZO",
+                "ZARAGOCILLA", "LOS CARACOLES", "EL BOSQUE", "EL CAMPESTRE");
         assertThat(campestreIda.getDescripcion())
-            .contains("El Campestre (cerca de cancha principal del barrio)");
+            .contains("Campestre", "Avenida Pedro de Heredia", "R28");
+        assertThat(rutaRepository.findByCodigo("TPC-R50-IDA").orElseThrow().getNombre())
+            .isEqualTo("Bayunca · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R52C-IDA").orElseThrow().getNombre())
+            .isEqualTo("Punta Canoa · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R34-IDA").orElseThrow().getNombre())
+            .isEqualTo("Pasacaballos · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R28-ROD-IDA").orElseThrow().getNombre())
+            .isEqualTo("El Rodeo · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R25A-IDA").orElseThrow().getNombre())
+            .isEqualTo("Socorro · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R29B-IDA").orElseThrow().getNombre())
+            .isEqualTo("Bicentenario · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R30B-IDA").orElseThrow().getNombre())
+            .isEqualTo("Nuevo Bosque · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R46-IDA").orElseThrow().getNombre())
+            .isEqualTo("San José · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-SB100-IDA").orElseThrow().getNombre())
+            .isEqualTo("Boquilla · IDA");
+        assertThat(rutaRepository.findByCodigo("TPC-R44B-IDA").orElseThrow().getNombre())
+            .isEqualTo("Bosque - Boquilla · IDA");
 
         List<String> nombresCatastrales = barrioRepository.findAll().stream()
             .map(Barrio::getNombre)
@@ -191,9 +214,9 @@ class RutaPersistenceIntegrationTest {
         assertThat(rutaParadaRepository.count()).isEqualTo(totalRelaciones).isEqualTo(84);
         assertThat(paradaRepository.findByRuta_IdOrderByOrdenAsc(ruta.getId())).hasSize(10);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios", Integer.class))
-            .isEqualTo(60);
+            .isEqualTo(160);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios_ordenados", Integer.class))
-            .isEqualTo(60);
+            .isEqualTo(160);
     }
 
     @Test

@@ -1,9 +1,12 @@
 package com.proaula.aula.config;
 
+import com.proaula.aula.Entity.Usuario;
+import com.proaula.aula.Repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,10 +23,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final UserDetailsService userDetailsService;
+    private final UsuarioRepository usuarioRepository;
 
     public JwtAuthenticationFilter(JwtTokenProvider tokenProvider, UserDetailsService userDetailsService) {
+        this(tokenProvider, userDetailsService, null);
+    }
+
+    @Autowired
+    public JwtAuthenticationFilter(JwtTokenProvider tokenProvider,
+                                   UserDetailsService userDetailsService,
+                                   UsuarioRepository usuarioRepository) {
         this.tokenProvider = tokenProvider;
         this.userDetailsService = userDetailsService;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
@@ -37,6 +49,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String username = tokenProvider.getUsernameFromJwt(token);
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 try {
+                    if (usuarioRepository != null) {
+                        Usuario usuario = usuarioRepository.findByUsername(username);
+                        int tokenVersion = tokenProvider.getTokenVersionFromJwt(token);
+                        if (usuario == null || tokenVersion < 0 || tokenVersion != usuario.getTokenVersion()) {
+                            filterChain.doFilter(request, response);
+                            return;
+                        }
+                    }
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             userDetails,

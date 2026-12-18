@@ -49,7 +49,8 @@ CREATE TABLE usuario (
     role VARCHAR(255),
     nombres VARCHAR(255),
     apellidos VARCHAR(255),
-    email VARCHAR(254) NOT NULL UNIQUE
+    email VARCHAR(254) NOT NULL UNIQUE,
+    token_version INT NOT NULL DEFAULT 0
 );
 
 CREATE TABLE legal_consent (

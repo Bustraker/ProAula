@@ -174,7 +174,7 @@ class PublicContactAndRouteFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Ruta Integracion Publica")))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(rutasHtml).contains("CAMPESTRE-CENTRO · IDA").doesNotContain("Ruta inactiva");
+        assertThat(rutasHtml).contains("Campestre · IDA").doesNotContain("Ruta inactiva");
 
         mockMvc.perform(get("/ruta/{id}", guardada.getId()))
                 .andExpect(status().isOk())
@@ -203,9 +203,9 @@ class PublicContactAndRouteFlowIntegrationTest {
 
         mockMvc.perform(get("/api/rutas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("CAMPESTRE-CENTRO · IDA")));
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Campestre · IDA")));
 
-        Ruta tpcIda = rutaRepository.findByCodigo("TPC-CAM-CEN-IDA").orElseThrow();
+        Ruta tpcIda = rutaRepository.findByCodigo("TPC-R28-CAM-IDA").orElseThrow();
         String tpcDetail = mockMvc.perform(get("/ruta/{id}", tpcIda.getId()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

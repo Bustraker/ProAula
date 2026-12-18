@@ -30,15 +30,15 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String path = normalizePath(request);
         if (!isAuthenticationRequest(request, path)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        if ((isFormLogin(path) || path.startsWith("/admin/"))
+        if ((isFormLogin(path) || isAdminCredentialPath(path))
                 && !hasValidFormCredentials(request, path)) {
-            String destination = path.startsWith("/admin/")
+            String destination = isAdminCredentialPath(path)
                     ? "/admin-login?error=datos-invalidos"
                     : "/inicio-de-sesion-mejorado?error=true";
             response.sendRedirect(request.getContextPath() + destination);
@@ -61,11 +61,7 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         if (rateLimited) {
             response.setHeader("Retry-After", "60");
             if (isFormRequest(path)) {
-                String destination = path.startsWith("/admin/")
-                        ? "/admin-login?rateLimited=true"
-                        : "/registro".equals(path)
-                            ? "/registro-mejorado?rateLimited=true"
-                            : "/inicio-de-sesion-mejorado?rateLimited=true";
+                String destination = rateLimitRedirectTarget(path);
                 response.sendRedirect(request.getContextPath() + destination);
                 return;
             }
@@ -80,6 +76,15 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    private String normalizePath(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        int matrixIndex = path.indexOf(';');
+        if (matrixIndex >= 0) {
+            path = path.substring(0, matrixIndex);
+        }
+        return path;
+    }
+
     private boolean isAuthenticationRequest(HttpServletRequest request, String path) {
         return "POST".equalsIgnoreCase(request.getMethod())
                 && ("/login".equals(path)
@@ -88,16 +93,60 @@ public class AuthenticationRateLimitFilter extends OncePerRequestFilter {
                     || "/api/usuarios/register".equals(path)
                     || "/admin/login".equals(path)
                     || "/admin/verificar-codigo".equals(path)
-                    || "/admin/registrar".equals(path));
+                    || "/admin/registrar".equals(path)
+                    || "/admin/solicitudes-codigo".equals(path)
+                    || "/perfil/cambiar-password".equals(path)
+                    || "/contacto".equals(path)
+                    || "/contacto_public".equals(path)
+                    || "/contacto_usuario".equals(path)
+                    || "/oauth2/preauthorize".equals(path)
+                    || "/api/incidentes".equals(path)
+                    || "/api/barrios/coordenadas".equals(path)
+                    || "/api/notificaciones/test".equals(path));
     }
 
     private boolean isFormLogin(String path) {
         return "/login".equals(path);
     }
 
+    private boolean isAdminCredentialPath(String path) {
+        return "/admin/login".equals(path)
+                || "/admin/verificar-codigo".equals(path)
+                || "/admin/registrar".equals(path);
+    }
+
     private boolean isFormRequest(String path) {
-        return "/login".equals(path) || "/registro".equals(path)
-                || path.startsWith("/admin/");
+        return "/login".equals(path)
+                || "/registro".equals(path)
+                || isAdminCredentialPath(path)
+                || "/admin/solicitudes-codigo".equals(path)
+                || "/perfil/cambiar-password".equals(path)
+                || "/contacto".equals(path)
+                || "/contacto_public".equals(path)
+                || "/contacto_usuario".equals(path)
+                || "/oauth2/preauthorize".equals(path);
+    }
+
+    private String rateLimitRedirectTarget(String path) {
+        if (isAdminCredentialPath(path)) {
+            return "/admin-login?rateLimited=true";
+        }
+        if ("/registro".equals(path)) {
+            return "/registro-mejorado?rateLimited=true";
+        }
+        if ("/admin/solicitudes-codigo".equals(path)) {
+            return "/gestionar-usuarios?rateLimited=true";
+        }
+        if ("/perfil/cambiar-password".equals(path)) {
+            return "/perfil?rateLimited=true";
+        }
+        if ("/contacto_public".equals(path) || "/contacto_usuario".equals(path)) {
+            return path + "?rateLimited=true";
+        }
+        if ("/contacto".equals(path)) {
+            return "/contacto_public?rateLimited=true";
+        }
+        return "/inicio-de-sesion-mejorado?rateLimited=true";
     }
 
     private boolean hasValidFormCredentials(HttpServletRequest request, String path) {

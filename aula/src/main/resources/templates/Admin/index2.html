@@ -3,19 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#211216">
     <title>Panel de Administración - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/style_responsive.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin_index2.css(v='admin-20261005-4')}">
+    <link rel="stylesheet" th:href="@{/css/admin_index2.css(v='admin-index2-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="admin-dashboard" data-accessibility-scope="admin">
     <div class="admin-container">
@@ -26,15 +27,17 @@
         <main class="main-content">
             <header class="top-header">
                 <div class="page-heading">
+                    <span class="top-header__kicker">Administración <i class="fas fa-chevron-right" aria-hidden="true"></i> <strong>Centro de operaciones</strong></span>
                     <h1>Panel de administración</h1>
-                    <p>Monitorea usuarios, flota y rutas desde un solo lugar.</p>
+                    <p>Monitorea usuarios, flota, incidencias y rutas desde un solo lugar.</p>
                 </div>
                 <div class="header-actions">
                     <span class="username">
                         <i class="fas fa-user-circle"></i>
                         <span th:text="${usuario?.nombres}">Admin</span>
                     </span>
-                    <button type="button" class="refresh-button" id="refreshDashboardBtn">
+                    <button type="button" class="refresh-button" id="refreshDashboardBtn"
+                            data-loading="false">
                         <i class="fas fa-sync-alt" aria-hidden="true"></i>
                         <span>Actualizar</span>
                     </button>
@@ -46,6 +49,8 @@
             </header>
 
             <div class="content-wrapper">
+                <div th:if="${mensaje}" class="card admin-flash admin-flash--success" role="status" th:text="${mensaje}"></div>
+                <div th:if="${error}" class="card admin-flash admin-flash--error" role="alert" th:text="${error}"></div>
                 <section class="dashboard-welcome" aria-labelledby="welcomeTitle">
                     <div class="welcome-copy">
                         <span class="welcome-eyebrow"><span class="welcome-status-dot"></span> OPERACIÓN EN VIVO · CARTAGENA</span>
@@ -82,43 +87,47 @@
 
                 <!-- Estadísticas -->
                 <div class="dashboard-stats">
-                    <div class="stat-card">
+                    <div class="stat-card stat-card--interactive">
                         <div class="stat-icon bg-primary">
                             <i class="fas fa-users"></i>
                         </div>
                         <div class="stat-info">
                             <h3 id="userCount" th:text="${totalUsuarios}">0</h3>
                             <p>Total de Usuarios</p>
+                            <a class="stat-card__link" th:href="@{/gestionar-usuarios}"><span>Ver directorio</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                     </div>
                     
-                    <div class="stat-card">
+                    <div class="stat-card stat-card--interactive">
                         <div class="stat-icon bg-success">
                             <i class="fas fa-bus"></i>
                         </div>
                         <div class="stat-info">
                             <h3 id="busCount" th:text="${totalBuses}">0</h3>
                             <p>Total de Buses</p>
+                            <a class="stat-card__link" th:href="@{/actualizarbuses}"><span>Gestionar flota</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                     </div>
                     
-                    <div class="stat-card">
+                    <div class="stat-card stat-card--interactive">
                         <div class="stat-icon bg-info">
                             <i class="fas fa-route"></i>
                         </div>
                         <div class="stat-info">
                             <h3 id="routeCount" th:text="${totalRutas}">0</h3>
                             <p>Total de Rutas</p>
+                            <a class="stat-card__link" th:href="@{/rutas/admin}"><span>Configurar red</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                     </div>
                     
-                    <div class="stat-card">
+                    <div class="stat-card stat-card--interactive">
                         <div class="stat-icon bg-warning">
                             <i class="fas fa-envelope"></i>
                         </div>
                         <div class="stat-info">
                             <h3 id="messageCount" th:text="${totalMensajes}">0</h3>
                             <p>Mensajes Recibidos</p>
+                            <a class="stat-card__link" th:href="@{/mensajes_contacto}"><span>Abrir bandeja</span> <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                         </div>
                     </div>
                 </div>
@@ -136,7 +145,7 @@
                         <div class="activity-feed" id="activityFeed">
                             <!-- Usuarios recientes -->
                             <div th:if="${usuariosRecientes != null and usuariosRecientes.size() > 0}">
-                                <div class="activity-item" th:each="usuario : ${usuariosRecientes.stream().limit(3).toList()}">
+                                <div class="activity-item activity-item--user" th:each="usuario : ${usuariosRecientes.stream().limit(3).toList()}">
                                     <i class="fas fa-user-plus activity-icon"></i>
                                     <div class="activity-content">
                                         <h4 th:text="'Usuario: ' + ${usuario.nombres} + ' ' + ${usuario.apellidos}">Usuario registrado</h4>
@@ -148,7 +157,7 @@
 
                             <!-- Rutas recientes -->
                             <div th:if="${rutasRecientes != null and rutasRecientes.size() > 0}">
-                                <div class="activity-item" th:each="ruta : ${rutasRecientes.stream().limit(2).toList()}">
+                                <div class="activity-item activity-item--route" th:each="ruta : ${rutasRecientes.stream().limit(2).toList()}">
                                     <i class="fas fa-route activity-icon"></i>
                                     <div class="activity-content">
                                         <h4 th:text="${ruta.nombre}">Ruta creada</h4>
@@ -160,7 +169,7 @@
 
                             <!-- Buses recientes -->
                             <div th:if="${busesRecientes != null and busesRecientes.size() > 0}">
-                                <div class="activity-item" th:each="bus : ${busesRecientes.stream().limit(2).toList()}">
+                                <div class="activity-item activity-item--bus" th:each="bus : ${busesRecientes.stream().limit(2).toList()}">
                                     <i class="fas fa-bus activity-icon"></i>
                                     <div class="activity-content">
                                         <h4 th:text="'Bus: ' + ${bus.placa}">Bus agregado</h4>
@@ -172,7 +181,7 @@
 
                             <!-- Mensajes recientes -->
                             <div th:if="${mensajesRecientes != null and mensajesRecientes.size() > 0}">
-                                <div class="activity-item" th:each="mensaje : ${mensajesRecientes.stream().limit(2).toList()}">
+                                <div class="activity-item activity-item--message" th:each="mensaje : ${mensajesRecientes.stream().limit(2).toList()}">
                                     <i class="fas fa-envelope activity-icon"></i>
                                     <div class="activity-content">
                                         <h4 th:text="${mensaje.nombre}">Mensaje recibido</h4>
@@ -201,29 +210,44 @@
                     </div>
                     <div class="card-body">
                         <div class="quick-actions">
-                            <a th:href="@{/gestionar-usuarios}" class="quick-action">
+                            <a th:href="@{/gestionar-usuarios}" class="quick-action quick-action--users">
                                 <i class="fas fa-users"></i>
                                 <span>Gestionar Usuarios</span>
                             </a>
 
-                            <a th:if="${isAdminApprover}" th:href="@{/admin/accesos}" class="quick-action">
-                                <i class="fas fa-user-clock"></i>
-                                <span>Registro de accesos ADMIN</span>
+                            <a th:href="@{/incidentes/panel}" class="quick-action quick-action--incidents">
+                                <i class="fas fa-triangle-exclamation"></i>
+                                <span>Centro de incidentes</span>
                             </a>
-                            
-                            <a th:href="@{/registro-buses}" class="quick-action">
+
+                            <a th:href="@{/registro-buses}" class="quick-action quick-action--buses">
                                 <i class="fas fa-bus"></i>
                                 <span>Agregar Bus</span>
                             </a>
                             
-                            <a th:href="@{/rutas/admin}" class="quick-action">
+                            <a th:href="@{/rutas/admin}" class="quick-action quick-action--routes">
                                 <i class="fas fa-route"></i>
                                 <span>Agregar Ruta</span>
                             </a>
                             
-                            <a th:href="@{/reportes}" class="quick-action">
+                            <a th:href="@{/reportes}" class="quick-action quick-action--reports">
                                 <i class="fas fa-chart-bar"></i>
                                 <span>Ver Reportes</span>
+                            </a>
+
+                            <a th:href="@{/mensajes_contacto}" class="quick-action quick-action--messages">
+                                <i class="fas fa-envelope"></i>
+                                <span>Mensajes</span>
+                            </a>
+
+                            <a th:href="@{/admin/coordenadas-paradas}" class="quick-action quick-action--routes">
+                                <i class="fas fa-location-crosshairs"></i>
+                                <span>Coordenadas de paradas</span>
+                            </a>
+
+                            <a th:if="${isAdminApprover}" th:href="@{/admin/accesos}" class="quick-action quick-action--audit">
+                                <i class="fas fa-user-clock"></i>
+                                <span>Registro de accesos ADMIN</span>
                             </a>
                         </div>
                     </div>
@@ -235,7 +259,7 @@
 
 
 
-    <script th:src="@{/js/admin_index2.js(v='admin-20261005-3')}"></script>
+    <script th:src="@{/js/admin_index2.js(v='admin-loading-20261202-1')}"></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

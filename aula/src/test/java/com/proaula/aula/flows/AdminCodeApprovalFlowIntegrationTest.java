@@ -429,7 +429,7 @@ class AdminCodeApprovalFlowIntegrationTest {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("admin-sidebar__subnav")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Solicitudes ADMIN")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Centro de incidentes")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("bustraker-logo-full.png")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("bustraker-logo-definitivo.png")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("admin-navigation.css")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("admin_solicitudes.css")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("admin-brand.css")));

@@ -101,7 +101,8 @@ public class UsuarioController {
             if (user != null) {
                 String token = jwtTokenProvider.generateTokenFromUsername(
                         user.getUsername(),
-                        AuthorityUtils.commaSeparatedStringToAuthorityList(user.getRole())
+                        AuthorityUtils.commaSeparatedStringToAuthorityList(user.getRole()),
+                        user.getTokenVersion()
                 );
                 String menu = "ROLE_ADMIN".equals(user.getRole())
                         ? "Admin Menu: Full CRUD"

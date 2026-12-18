@@ -11,22 +11,226 @@
             aria-labelledby="accessibilityControlsTitle"
             aria-describedby="accessibilityControlsDescription">
         <header class="accessibility-controls__header">
-            <div>
-                <span class="accessibility-controls__eyebrow" id="accessibilityControlsScope">PREFERENCIAS</span>
-                <h2 id="accessibilityControlsTitle">Accesibilidad</h2>
+            <div class="accessibility-controls__heading">
+                <div class="accessibility-controls__topline">
+                    <span class="accessibility-controls__eyebrow" id="accessibilityControlsScope">PREFERENCIAS</span>
+                    <span id="accessibilitySaveBadge" class="accessibility-save-badge" data-accessibility-save-badge hidden>
+                        <span class="accessibility-save-badge__dot" aria-hidden="true"></span>
+                        <span id="accessibilitySaveBadgeText">Guardado para tu cuenta</span>
+                    </span>
+                </div>
+                <h2 id="accessibilityControlsTitle">Configuración general</h2>
                 <p id="accessibilityControlsDescription">Adapta la lectura y la interacción a tus necesidades.</p>
             </div>
-            <button type="button" class="accessibility-controls__close" data-accessibility-close
-                    aria-label="Cerrar configuraciones de accesibilidad">
-                <span aria-hidden="true">×</span>
-            </button>
+            <div class="accessibility-controls__header-actions">
+                <span class="accessibility-controls__active-count">
+                    <strong id="accessibilityActiveCount">0</strong>
+                    <span id="accessibilityActiveLabel">ajustes activos</span>
+                </span>
+                <button type="button" class="accessibility-controls__close" data-accessibility-close
+                        aria-label="Cerrar configuraciones de accesibilidad">
+                    <span aria-hidden="true">×</span>
+                </button>
+            </div>
         </header>
 
+        <div class="accessibility-user-bar" hidden>
+            <span class="accessibility-tabs__caption" aria-hidden="true">ELIGE UN ÁREA</span>
+            <div class="accessibility-tabs" role="tablist" aria-label="Secciones de configuración">
+                <button type="button" class="accessibility-tab is-active" role="tab"
+                        id="accessibilityTabPanel" aria-selected="true"
+                        aria-controls="accessibilityPanelSection" data-accessibility-tab="panel"
+                        data-accessibility-only-scope="user">
+                    <i class="fa-solid fa-table-columns" aria-hidden="true"></i><span>Panel</span>
+                </button>
+                <button type="button" class="accessibility-tab" role="tab"
+                        id="accessibilityTabAdminData" aria-selected="false"
+                        aria-controls="accessibilityAdminDataSection" data-accessibility-tab="admin-data"
+                        data-accessibility-only-scope="admin">
+                    <i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Datos</span>
+                </button>
+                <button type="button" class="accessibility-tab" role="tab"
+                        id="accessibilityTabReading" aria-selected="false"
+                        aria-controls="accessibilityReadingSection" data-accessibility-tab="reading">
+                    <i class="fa-solid fa-book-open" aria-hidden="true"></i><span>Lectura</span>
+                </button>
+                <button type="button" class="accessibility-tab" role="tab"
+                        id="accessibilityTabInteraction" aria-selected="false"
+                        aria-controls="accessibilityInteractionSection" data-accessibility-tab="interaction">
+                    <i class="fa-solid fa-hand-pointer" aria-hidden="true"></i><span>Navegación</span>
+                </button>
+                <button type="button" class="accessibility-tab" role="tab"
+                        id="accessibilityTabVoice" aria-selected="false"
+                        aria-controls="accessibilityVoiceSection" data-accessibility-tab="voice">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Voz</span>
+                </button>
+            </div>
+            <span id="accessibilityScopeSummary" class="accessibility-scope-summary"></span>
+        </div>
+
         <div class="accessibility-controls__body">
-            <details class="accessibility-group" open>
+            <section id="accessibilityAdminDataSection" class="accessibility-admin-data"
+                     role="tabpanel" aria-labelledby="accessibilityTabAdminData"
+                     data-accessibility-panel="admin-data" data-accessibility-only-scope="admin" hidden>
+                <div class="accessibility-admin-data__intro">
+                    <span class="accessibility-admin-data__intro-icon" aria-hidden="true">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </span>
+                    <div>
+                        <h3>Visualización de datos</h3>
+                        <p>Ajusta los reportes y tablas del área administrativa.</p>
+                    </div>
+                </div>
+                <div class="accessibility-admin-data__grid">
+                    <section class="accessibility-admin-card" aria-labelledby="adminChartPaletteTitle">
+                        <div class="accessibility-admin-card__heading">
+                            <span class="accessibility-admin-card__icon" aria-hidden="true">
+                                <i class="fa-solid fa-chart-column"></i>
+                            </span>
+                            <div>
+                                <h4 id="adminChartPaletteTitle">Paleta de gráficas</h4>
+                                <p>Se aplica a los reportes y al análisis de cobertura.</p>
+                            </div>
+                        </div>
+                        <div class="accessibility-admin-choice-grid" role="group" aria-labelledby="adminChartPaletteTitle">
+                            <button type="button" class="accessibility-admin-choice is-active"
+                                    data-admin-chart-palette-option="operations" aria-pressed="true">
+                                <span class="accessibility-admin-palette accessibility-admin-palette--operations" aria-hidden="true"></span>
+                                <span><strong>Operativa</strong><small>Azules del sistema</small></span>
+                            </button>
+                            <button type="button" class="accessibility-admin-choice"
+                                    data-admin-chart-palette-option="colorblind" aria-pressed="false">
+                                <span class="accessibility-admin-palette accessibility-admin-palette--colorblind" aria-hidden="true"></span>
+                                <span><strong>Diferenciable</strong><small>Colores más distinguibles</small></span>
+                            </button>
+                            <button type="button" class="accessibility-admin-choice"
+                                    data-admin-chart-palette-option="high-contrast" aria-pressed="false">
+                                <span class="accessibility-admin-palette accessibility-admin-palette--high-contrast" aria-hidden="true"></span>
+                                <span><strong>Alto contraste</strong><small>Tonos intensos</small></span>
+                            </button>
+                        </div>
+                    </section>
+                    <section class="accessibility-admin-card" aria-labelledby="adminTableDensityTitle">
+                        <div class="accessibility-admin-card__heading">
+                            <span class="accessibility-admin-card__icon" aria-hidden="true">
+                                <i class="fa-solid fa-table-cells-large"></i>
+                            </span>
+                            <div>
+                                <h4 id="adminTableDensityTitle">Espaciado de tablas</h4>
+                                <p>Elige cuánta información mostrar por pantalla.</p>
+                            </div>
+                        </div>
+                        <div class="accessibility-admin-density" role="group" aria-labelledby="adminTableDensityTitle">
+                            <button type="button" class="accessibility-admin-density__option"
+                                    data-admin-table-density-option="compact" aria-pressed="false">
+                                <i class="fa-solid fa-compress" aria-hidden="true"></i><span>Compacta</span>
+                            </button>
+                            <button type="button" class="accessibility-admin-density__option is-active"
+                                    data-admin-table-density-option="comfortable" aria-pressed="true">
+                                <i class="fa-solid fa-grip" aria-hidden="true"></i><span>Normal</span>
+                            </button>
+                            <button type="button" class="accessibility-admin-density__option"
+                                    data-admin-table-density-option="spacious" aria-pressed="false">
+                                <i class="fa-solid fa-expand" aria-hidden="true"></i><span>Amplia</span>
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <!-- Sección exclusiva del Panel de Usuario -->
+            <section id="accessibilityPanelSection" class="accessibility-user-section"
+                     role="tabpanel" aria-labelledby="accessibilityTabPanel"
+                     data-accessibility-panel="panel" data-accessibility-only-scope="user" hidden>
+
+                <div class="accessibility-preview-card" id="accessibilityLivePreview" role="group"
+                     aria-label="Vista previa en vivo de tus preferencias">
+                    <div class="accessibility-preview-card__meta">
+                        <span class="accessibility-preview-card__tag"><i class="fa-solid fa-eye" aria-hidden="true"></i> Así luce tu panel</span>
+                        <span class="accessibility-preview-card__state" id="accessibilityPreviewState">Automático · Normal</span>
+                    </div>
+                    <div class="accessibility-preview-card__body">
+                        <span class="accessibility-preview-card__route" aria-hidden="true"><i class="fa-solid fa-route"></i></span>
+                        <div class="accessibility-preview-card__copy">
+                            <strong>Ruta Centro</strong>
+                            <small>Cartagena · Próxima salida 08:15</small>
+                        </div>
+                        <div class="accessibility-preview-card__actions">
+                            <span class="accessibility-preview-card__link">Ver paradas <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
+                            <span class="accessibility-preview-card__btn">Planear viaje</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="accessibility-user-block">
+                    <div class="accessibility-user-block__head">
+                        <strong>Apariencia del panel</strong>
+                        <small>Elige tu tema</small>
+                    </div>
+                    <div class="accessibility-segmented" role="group" aria-label="Tema del panel de usuario">
+                        <button type="button" class="accessibility-segment is-active" data-user-theme="auto" aria-pressed="true">
+                            <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i><span>Auto</span>
+                        </button>
+                        <button type="button" class="accessibility-segment" data-user-theme="light" aria-pressed="false">
+                            <i class="fa-regular fa-sun" aria-hidden="true"></i><span>Claro</span>
+                        </button>
+                        <button type="button" class="accessibility-segment" data-user-theme="dark" aria-pressed="false">
+                            <i class="fa-regular fa-moon" aria-hidden="true"></i><span>Oscuro</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="accessibility-user-block">
+                    <div class="accessibility-user-block__head">
+                        <strong>Espaciado</strong>
+                        <small>Organiza el contenido</small>
+                    </div>
+                    <div class="accessibility-segmented" role="group" aria-label="Densidad visual del panel">
+                        <button type="button" class="accessibility-segment" data-user-density="compact" aria-pressed="false">
+                            <i class="fa-solid fa-compress" aria-hidden="true"></i><span>Compacto</span>
+                        </button>
+                        <button type="button" class="accessibility-segment is-active" data-user-density="comfortable" aria-pressed="true">
+                            <i class="fa-solid fa-grip" aria-hidden="true"></i><span>Normal</span>
+                        </button>
+                        <button type="button" class="accessibility-segment" data-user-density="spacious" aria-pressed="false">
+                            <i class="fa-solid fa-expand" aria-hidden="true"></i><span>Amplio</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="accessibility-user-block accessibility-user-block--wide">
+                    <button type="button" class="accessibility-setting accessibility-setting--wide"
+                            data-accessibility-toggle="reduceTransparency" aria-pressed="false">
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-layer-group"></i></span>
+                        <span><strong>Fondo sólido</strong><small>Reduce transparencias y desenfoques</small></span>
+                        <span class="accessibility-setting__state" aria-hidden="true"></span>
+                    </button>
+                </div>
+
+                <div class="accessibility-user-block accessibility-user-block--profiles">
+                    <div class="accessibility-user-block__head">
+                        <strong>Perfiles rápidos</strong>
+                        <small>Una vista lista en un toque</small>
+                    </div>
+                    <div class="accessibility-presets-grid">
+                        <button type="button" class="accessibility-preset accessibility-preset--card" id="accessibilityCalmPreset">
+                            <span class="accessibility-preset__badge" aria-hidden="true"><i class="fa-solid fa-leaf"></i></span>
+                            <span><strong>Vista serena</strong><small>Menos estímulos</small></span>
+                        </button>
+                        <button type="button" class="accessibility-preset accessibility-preset--card" id="accessibilityMotorPreset">
+                            <span class="accessibility-preset__badge" aria-hidden="true"><i class="fa-solid fa-hand-pointer"></i></span>
+                            <span><strong>Controles cómodos</strong><small>Más espacio al interactuar</small></span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <details class="accessibility-group" id="accessibilityReadingSection"
+                     role="tabpanel" aria-labelledby="accessibilityTabReading" tabindex="-1"
+                     data-accessibility-panel="reading" open>
                 <summary>
-                    <span class="accessibility-group__icon" aria-hidden="true">Aa</span>
-                    <span><strong>Visión y lectura</strong><small>Texto, contraste y claridad visual</small></span>
+                    <span class="accessibility-group__icon" aria-hidden="true"><i class="fa-solid fa-eye"></i></span>
+                    <span><strong>Lectura</strong><small>Texto, contraste y claridad</small></span>
                     <span class="accessibility-group__chevron" aria-hidden="true">⌄</span>
                 </summary>
                 <div class="accessibility-group__content">
@@ -44,81 +248,101 @@
                         <button type="button" id="accessibilityTextReset" class="accessibility-text-reset">
                             Restablecer tamaño del texto
                         </button>
-                        <small>De 80% a 200%. El diseño se adapta al espacio disponible.</small>
+                        <small>De 80% a 200%, adaptable al espacio.</small>
+                    </div>
+
+                    <div class="accessibility-text-control">
+                        <div class="accessibility-text-control__label">
+                            <label for="accessibilityReadingSpacing">Espaciado de lectura</label>
+                            <output id="accessibilityReadingSpacingValue" for="accessibilityReadingSpacing">Normal</output>
+                        </div>
+                        <input type="range" id="accessibilityReadingSpacing" min="0" max="2" step="1" value="0"
+                               aria-label="Espaciado entre líneas y párrafos">
+                        <small>Elige una separación normal, cómoda o amplia para seguir mejor el contenido.</small>
                     </div>
 
                     <div class="accessibility-settings-grid">
                         <button type="button" id="accessibilityContrast" class="accessibility-setting"
                                 data-accessibility-toggle="highContrast" aria-pressed="false">
-                            <span class="accessibility-setting__icon" aria-hidden="true">◐</span>
-                            <span><strong>Alto contraste</strong><small>Refuerza la separación entre contenido y fondo</small></span>
+                            <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-circle-half-stroke"></i></span>
+                            <span><strong>Alto contraste</strong><small>Colores y bordes más definidos</small></span>
                             <span class="accessibility-setting__state" aria-hidden="true"></span>
                         </button>
                         <button type="button" class="accessibility-setting"
                                 data-accessibility-toggle="readableText" aria-pressed="false">
-                            <span class="accessibility-setting__icon" aria-hidden="true">Aa</span>
-                            <span><strong>Lectura clara</strong><small>Tipografía sencilla y espaciado cómodo</small></span>
+                            <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-font"></i></span>
+                            <span><strong>Lectura clara</strong><small>Fuente sencilla y legible</small></span>
                             <span class="accessibility-setting__state" aria-hidden="true"></span>
                         </button>
                         <button type="button" class="accessibility-setting"
                                 data-accessibility-toggle="underlineLinks" aria-pressed="false">
-                            <span class="accessibility-setting__icon" aria-hidden="true">↗</span>
-                            <span><strong>Identificar enlaces</strong><small>Subraya enlaces para no depender solo del color</small></span>
+                            <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-link"></i></span>
+                            <span><strong>Identificar enlaces</strong><small>Subraya los enlaces</small></span>
                             <span class="accessibility-setting__state" aria-hidden="true"></span>
                         </button>
                     </div>
+                    <button type="button" class="accessibility-preset accessibility-preset--contrast"
+                            id="accessibilityContrastPreset">
+                        <span aria-hidden="true"><i class="fa-solid fa-circle-half-stroke"></i></span>
+                        <span><strong>Contraste cómodo</strong><small>Mejora contraste y foco</small></span>
+                        <span aria-hidden="true">→</span>
+                    </button>
                     <button type="button" class="accessibility-preset" id="accessibilityReadingPreset">
-                        <span aria-hidden="true">✦</span>
-                        <span><strong>Activar lectura cómoda</strong><small>Combina texto amplio, lectura clara y enlaces destacados</small></span>
+                        <span aria-hidden="true"><i class="fa-solid fa-book-open"></i></span>
+                        <span><strong>Lectura cómoda</strong><small>Texto amplio y enlaces claros</small></span>
                         <span aria-hidden="true">→</span>
                     </button>
                 </div>
             </details>
 
-            <details class="accessibility-group">
+            <details class="accessibility-group" id="accessibilityInteractionSection"
+                     role="tabpanel" aria-labelledby="accessibilityTabInteraction" tabindex="-1"
+                     data-accessibility-panel="interaction">
                 <summary>
-                    <span class="accessibility-group__icon" aria-hidden="true">⌨</span>
-                    <span><strong>Movimiento y navegación</strong><small>Teclado, animaciones y controles</small></span>
+                    <span class="accessibility-group__icon" aria-hidden="true"><i class="fa-solid fa-hand-pointer"></i></span>
+                    <span><strong>Navegación</strong><small>Teclado, movimiento y controles</small></span>
                     <span class="accessibility-group__chevron" aria-hidden="true">⌄</span>
                 </summary>
                 <div class="accessibility-group__content accessibility-settings-grid">
                     <button type="button" class="accessibility-setting"
                             data-accessibility-toggle="reducedMotion" aria-pressed="false">
-                        <span class="accessibility-setting__icon" aria-hidden="true">Ⅱ</span>
-                        <span><strong>Reducir movimiento</strong><small>Detiene animaciones y desplazamientos suaves</small></span>
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-person-walking-arrow-right"></i></span>
+                        <span><strong>Reducir movimiento</strong><small>Reduce animaciones</small></span>
                         <span class="accessibility-setting__state" aria-hidden="true"></span>
                     </button>
                     <button type="button" class="accessibility-setting"
                             data-accessibility-toggle="enhancedFocus" aria-pressed="false">
-                        <span class="accessibility-setting__icon" aria-hidden="true">◎</span>
-                        <span><strong>Resaltar foco del teclado</strong><small>Hace más visible el elemento seleccionado</small></span>
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-keyboard"></i></span>
+                        <span><strong>Resaltar foco del teclado</strong><small>Destaca la selección actual</small></span>
                         <span class="accessibility-setting__state" aria-hidden="true"></span>
                     </button>
                     <button type="button" class="accessibility-setting"
                             data-accessibility-toggle="largeTargets" aria-pressed="false">
-                        <span class="accessibility-setting__icon" aria-hidden="true">↔</span>
-                        <span><strong>Controles más amplios</strong><small>Aumenta el área de interacción</small></span>
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></span>
+                        <span><strong>Controles más amplios</strong><small>Amplía el área de toque</small></span>
                         <span class="accessibility-setting__state" aria-hidden="true"></span>
                     </button>
                     <button type="button" class="accessibility-setting"
                             data-accessibility-toggle="visualAlerts" aria-pressed="false">
-                        <span class="accessibility-setting__icon" aria-hidden="true">▣</span>
-                        <span><strong>Reforzar avisos visuales</strong><small>Destaca mensajes y estados sin depender del sonido</small></span>
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-bell"></i></span>
+                        <span><strong>Reforzar avisos visuales</strong><small>Destaca mensajes importantes</small></span>
                         <span class="accessibility-setting__state" aria-hidden="true"></span>
                     </button>
                     <button type="button" class="accessibility-setting"
                             data-accessibility-toggle="readingGuide" aria-pressed="false">
-                        <span class="accessibility-setting__icon" aria-hidden="true">━</span>
-                        <span><strong>Guía de lectura</strong><small>Sigue el puntero o el foco para ayudar a mantener la línea</small></span>
+                        <span class="accessibility-setting__icon" aria-hidden="true"><i class="fa-solid fa-ruler-horizontal"></i></span>
+                        <span><strong>Guía de lectura</strong><small>Ayuda a seguir el renglón</small></span>
                         <span class="accessibility-setting__state" aria-hidden="true"></span>
                     </button>
                 </div>
             </details>
 
-            <details class="accessibility-group">
+            <details class="accessibility-group" id="accessibilityVoiceSection"
+                     role="tabpanel" aria-labelledby="accessibilityTabVoice" tabindex="-1"
+                     data-accessibility-panel="voice">
                 <summary>
-                    <span class="accessibility-group__icon" aria-hidden="true">◖</span>
-                    <span><strong>Comunicación y escucha</strong><small>Avisos visibles y lectura en voz alta</small></span>
+                    <span class="accessibility-group__icon" aria-hidden="true"><i class="fa-solid fa-volume-high"></i></span>
+                    <span><strong>Voz</strong><small>Avisos y lectura en voz alta</small></span>
                     <span class="accessibility-group__chevron" aria-hidden="true">⌄</span>
                 </summary>
                 <div class="accessibility-group__content">
@@ -138,7 +362,7 @@
                         <button type="button" id="accessibilityPauseReading" aria-pressed="false">Pausar</button>
                         <button type="button" id="accessibilityStopReading">Detener</button>
                     </div>
-                    <p class="accessibility-group__note">La lectura en voz alta depende de las voces disponibles en tu navegador y dispositivo. El contenido también puede usarse con el lector de pantalla de tu sistema.</p>
+                    <p class="accessibility-group__note">Las voces disponibles dependen de tu navegador y dispositivo.</p>
                 </div>
             </details>
         </div>

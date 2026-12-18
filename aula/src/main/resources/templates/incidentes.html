@@ -3,31 +3,70 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#082b50">
+    <meta name="theme-color" content="#211216">
     <meta name="csrf-token" th:content="${_csrf.token}">
     <meta name="csrf-header" th:content="${_csrf.headerName}">
     <title>Gestión de incidentes - Bustraker</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/incidentes-panel.css(v='incident-panel-20261119-2')}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/incidentes-panel.css(v='incident-panel-20261216-1')}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="incident-panel-page" data-accessibility-scope="admin">
 <aside th:replace="~{Admin/fragments/admin-navigation :: sidebar('incidents', 'admin-sidebar--incident')}"></aside>
 <header class="panel-topbar">
-    <a class="panel-back" th:href="@{/index_2}">Volver al panel administrativo</a>
+    <div class="panel-breadcrumb">
+        <a th:href="@{/index_2}">Administración</a>
+        <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        <strong>Centro de incidentes</strong>
+    </div>
+    <div class="panel-topbar__actions">
+        <span class="panel-user-chip">
+            <i class="fas fa-user-shield" aria-hidden="true"></i>
+            <span th:text="${#authentication.name}">Admin</span>
+        </span>
+        <a class="panel-back" th:href="@{/index_2}">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+            <span>Volver al panel administrativo</span>
+        </a>
+    </div>
 </header>
 
 <main class="panel-shell">
     <section class="panel-heading" aria-labelledby="panel-title">
-        <div>
-            <p class="panel-eyebrow">OPERACIÓN · CARTAGENA</p>
+        <div class="panel-heading__copy">
+            <p class="panel-eyebrow"><span class="panel-eyebrow__dot" aria-hidden="true"></span> OPERACIÓN EN VIVO · CARTAGENA</p>
             <h1 id="panel-title">Centro de incidentes</h1>
-            <p class="panel-intro">Consulta los reportes y mantén actualizado su estado de atención.</p>
+            <p class="panel-intro">Consulta los reportes ciudadanos, coordina atención prioritaria y actualiza cada estado sin perder trazabilidad.</p>
+            <div class="panel-heading__meta">
+                <span class="panel-access"><i class="fas fa-shield-halved" aria-hidden="true"></i> Panel administrativo</span>
+                <span class="panel-heading__pill"><i class="fas fa-bolt" aria-hidden="true"></i> Respuesta coordinada</span>
+            </div>
         </div>
-        <span class="panel-access">Panel administrativo</span>
+        <div class="panel-heading__visual" aria-hidden="true">
+            <svg class="panel-dispatch-svg" viewBox="0 0 380 180" fill="none" focusable="false">
+                <rect x="4" y="4" width="372" height="172" rx="16" fill="rgba(20, 11, 14, 0.55)" stroke="rgba(244, 152, 165, 0.2)"></rect>
+                <path d="M22 44H358" stroke="rgba(255, 255, 255, 0.1)" stroke-width="1"></path>
+                <circle cx="30" cy="24" r="4" fill="#ef4444"></circle>
+                <circle cx="44" cy="24" r="4" fill="#f59e0b"></circle>
+                <circle cx="58" cy="24" r="4" fill="#10b981"></circle>
+                <text x="74" y="27" fill="#f1cbd1" font-size="8" font-weight="700" letter-spacing="1.2">MONITOR DE INCIDENCIAS</text>
+                <path class="panel-dispatch-track" d="M28 134 C86 134 94 74 166 74 S238 134 300 134 L350 86" stroke="rgba(255, 255, 255, 0.18)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 6"></path>
+                <path class="panel-dispatch-flow" d="M28 134 C86 134 94 74 166 74 S238 134 300 134 L350 86" stroke="#f07683" stroke-width="2.5" stroke-linecap="round"></path>
+                <circle cx="28" cy="134" r="6" fill="#16795f" stroke="#d1fae5" stroke-width="2"></circle>
+                <circle cx="166" cy="74" r="7" fill="#c27b18" stroke="#fef3c7" stroke-width="2"></circle>
+                <circle cx="300" cy="134" r="6" fill="#a52a3a" stroke="#ffe4e6" stroke-width="2"></circle>
+                <circle cx="350" cy="86" r="7" fill="#e11d48" stroke="#fff1f2" stroke-width="2"></circle>
+                <rect x="134" y="88" width="90" height="24" rx="7" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.14)"></rect>
+                <text x="145" y="103" fill="#fde68a" font-size="8" font-weight="700">EN ATENCIÓN</text>
+            </svg>
+        </div>
     </section>
 
     <p id="panelFeedback" class="panel-feedback" role="status" aria-live="polite">
@@ -42,7 +81,9 @@
             </div>
             <span class="filter-hint">Combina los filtros para encontrar un reporte</span>
         </div>
-        <form id="filtroIncidentes" class="filter-form">
+        <form id="filtroIncidentes" class="filter-form"
+              data-loading-target="#tablaIncidentes"
+              data-loading-message="Buscando reportes…">
             <div class="filter-field">
                 <label for="filtroTipo">Tipo de incidente</label>
                 <select id="filtroTipo" name="tipo">
@@ -118,7 +159,7 @@
     </section>
 </main>
 
+<script th:src="@{/js/accessibility.js}" defer></script>
 <script defer th:src="@{/incidentes.js}"></script>
-    <script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

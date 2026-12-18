@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <meta name="description" content="Administra las unidades registradas en la flota de Bustraker.">
     <title>Eliminar buses · Bustraker Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261005-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="legacy-admin legacy-admin-buses" data-accessibility-scope="admin">
 <div class="legacy-shell">
@@ -47,6 +47,7 @@
             </section>
 
             <section class="legacy-card legacy-form-panel legacy-delete-panel" aria-labelledby="removeBusFormTitle">
+                <div th:if="${error}" class="legacy-alert legacy-alert--warning" role="alert" th:text="${error}"></div>
                 <div class="legacy-section-heading">
                     <span class="legacy-section-icon legacy-section-icon--danger"><i class="fas fa-trash-can" aria-hidden="true"></i></span>
                     <div><p class="legacy-eyebrow">MANTENIMIENTO DE INVENTARIO</p><h2 id="removeBusFormTitle">Retirar bus de la flota</h2></div>
@@ -56,13 +57,14 @@
                     <label for="bus">Unidad que deseas retirar</label>
                     <div class="legacy-input-wrap"><i class="fas fa-bus" aria-hidden="true"></i><select id="bus" name="busId" required><option value="" selected disabled>Seleccionar bus</option><option th:each="bus : ${buses}" th:value="${bus.id}" th:text="'Bus ' + ${bus.id} + ': ' + ${bus.placa} + ' · ' + ${bus.modelo}"></option></select></div>
                     <div class="legacy-alert legacy-alert--warning"><i class="fas fa-circle-exclamation" aria-hidden="true"></i><span>La eliminación es permanente y la unidad dejará de aparecer en las consultas de la flota.</span></div>
-                    <button class="legacy-button legacy-button--danger" type="submit" onclick="return confirm('¿Eliminar definitivamente este bus?')"><i class="fas fa-trash-can" aria-hidden="true"></i> Eliminar bus seleccionado</button>
+                    <button class="legacy-button legacy-button--danger" type="submit" data-confirm="¿Eliminar definitivamente este bus?"><i class="fas fa-trash-can" aria-hidden="true"></i> Eliminar bus seleccionado</button>
                 </form>
             </section>
             <footer class="legacy-page-footer"><span>BUSTRAKER · GESTIÓN DE FLOTA</span><a th:href="@{/index_2}">Volver al panel <i class="fas fa-arrow-right" aria-hidden="true"></i></a></footer>
         </div>
     </main>
 </div>
+    <script th:src="@{/js/common.js}" defer></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

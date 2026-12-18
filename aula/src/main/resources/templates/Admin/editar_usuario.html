@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <meta name="description" content="Actualiza la información de una cuenta de Bustraker.">
     <title>Editar usuario · Bustraker Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261005-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="legacy-admin legacy-admin-account" data-accessibility-scope="admin">
 <div class="legacy-shell">
@@ -26,6 +26,11 @@
             <div class="legacy-breadcrumb"><a th:href="@{/index_2}">Administración</a><i class="fas fa-chevron-right" aria-hidden="true"></i><a th:href="@{/gestionar-usuarios}">Usuarios</a><i class="fas fa-chevron-right" aria-hidden="true"></i><strong>Editar cuenta</strong></div>
             <a class="legacy-back" th:href="@{/gestionar-usuarios}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver a usuarios</a>
         </header>
+        <nav th:if="${isAdminApprover == true}" class="legacy-context-nav" aria-label="Navegación de cuentas y control">
+            <a th:href="@{/gestionar-usuarios}"><i class="fas fa-users" aria-hidden="true"></i> Directorio de usuarios</a>
+            <a th:href="@{/admin/solicitudes-codigo}"><i class="fas fa-user-shield" aria-hidden="true"></i> Solicitudes ADMIN</a>
+            <a th:href="@{/admin/accesos}"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Registro de accesos</a>
+        </nav>
         <div class="legacy-content legacy-content--narrow">
             <section class="legacy-hero legacy-hero--account" aria-labelledby="editAccountTitle">
                 <div>
@@ -40,6 +45,8 @@
                 </div>
             </section>
             <section class="legacy-card legacy-form-panel" aria-labelledby="accountFormTitle">
+                <div th:if="${error}" class="legacy-alert legacy-alert--warning" role="alert" th:text="${error}"></div>
+                <div th:if="${mensaje}" class="legacy-alert legacy-alert--success" role="status" th:text="${mensaje}"></div>
                 <div class="legacy-section-heading">
                     <span class="legacy-section-icon"><i class="fas fa-user-pen" aria-hidden="true"></i></span>
                     <div><p class="legacy-eyebrow">INFORMACIÓN DE CUENTA</p><h2 id="accountFormTitle">Editar datos del usuario</h2></div>

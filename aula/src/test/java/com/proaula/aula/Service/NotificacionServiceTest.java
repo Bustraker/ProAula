@@ -129,4 +129,25 @@ class NotificacionServiceTest {
         presence.registrarDesconexion(1L);
         assertThat(presence.estaEnLinea(1L)).isFalse();
     }
+
+    @Test
+    void marcarTodasComoLeidas_delegatesSingleBatchUpdate() {
+        when(notificacionRepository.marcarTodasComoLeidas(eq(100L), any(java.time.LocalDateTime.class)))
+                .thenReturn(4);
+
+        notificacionService.marcarTodasComoLeidas(100L);
+
+        verify(notificacionRepository).marcarTodasComoLeidas(eq(100L), any(java.time.LocalDateTime.class));
+        verify(notificacionRepository, never()).findByUsuarioIdAndLeidoFalseOrderByIdDesc(any());
+    }
+
+    @Test
+    void nullUsuarioIdGuardsPreventRepositoryQueries() {
+        assertThat(notificacionService.listarParaUsuario(null)).isEmpty();
+        assertThat(notificacionService.listarNoLeidas(null)).isEmpty();
+        assertThat(notificacionService.contarNoLeidas(null)).isZero();
+        notificacionService.marcarTodasComoLeidas(null);
+
+        verifyNoInteractions(notificacionRepository, userPresenceService);
+    }
 }

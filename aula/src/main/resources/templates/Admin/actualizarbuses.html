@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Actualiza la información de los buses de la flota Bustraker.">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <title>Editar flota · Bustraker Admin</title>
-    <link rel="stylesheet" th:href="@{/css/style_actualizar.css(v='fleet-editor-20261005-2')}">
+    <link rel="stylesheet" th:href="@{/css/style_actualizar.css(v='fleet-editor-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="fleet-editor-page" data-accessibility-scope="admin">
     <div class="fleet-shell">
@@ -24,6 +24,11 @@
                 <div class="fleet-breadcrumb"><a th:href="@{/index_2}">Panel</a><i class="fas fa-chevron-right" aria-hidden="true"></i><a th:href="@{/registro-buses}">Flota</a><i class="fas fa-chevron-right" aria-hidden="true"></i><span>Editar buses</span></div>
                 <a class="fleet-back" th:href="@{/index_2}"><i class="fas fa-arrow-left" aria-hidden="true"></i><span>Volver al panel</span></a>
             </header>
+            <nav class="legacy-context-nav fleet-context-nav" aria-label="Gestión de flota">
+                <a th:href="@{/registro-buses}"><i class="fas fa-plus" aria-hidden="true"></i> Registrar unidad</a>
+                <a class="is-active" aria-current="page" th:href="@{/actualizarbuses}"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Editar flota</a>
+                <a th:href="@{/eliminarbuses}"><i class="fas fa-trash-can" aria-hidden="true"></i> Retirar unidad</a>
+            </nav>
 
             <section class="fleet-hero" aria-labelledby="fleetTitle">
                 <div class="fleet-hero__copy">
@@ -162,6 +167,7 @@
                         </div>
 
                         <form th:if="${bus != null}" th:action="@{/actualizar-bus/{id}(id=${bus.id})}" method="post" th:object="${bus}" id="fleetEditForm" class="fleet-form">
+                            <div th:if="${error}" class="fleet-empty-hint fleet-alert--error" role="alert" th:text="${error}"></div>
                             <div class="fleet-form__id-strip">
                                 <span class="fleet-form__bus-mark"><i class="fas fa-bus" aria-hidden="true"></i></span>
                                 <span><small>IDENTIFICADOR INTERNO</small><strong>Unidad #<b th:text="${bus.id}">01</b></strong></span>
@@ -171,18 +177,20 @@
                                 <label for="placa">Placa del vehículo <small>IDENTIFICACIÓN VISIBLE</small></label>
                                 <div class="fleet-input-wrap">
                                     <i class="fas fa-id-card" aria-hidden="true"></i>
-                                    <input id="placa" type="text" th:field="*{placa}" placeholder="Ej. ABC-123" autocomplete="off" required maxlength="20" aria-describedby="plateHelp">
+                                    <input id="placa" type="text" th:field="*{placa}" placeholder="Ej. ABC-123" autocomplete="off" required maxlength="10" aria-describedby="plateHelp">
                                     <span class="fleet-input-state"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
                                 </div>
-                                <small id="plateHelp" class="fleet-field-help">Usa el código que identifica oficialmente la unidad.</small>
+                                <small id="plateHelp" class="fleet-field-help">Usa el código que identifica oficialmente la unidad (máx. 10 caracteres).</small>
+                                <span th:if="${#fields.hasErrors('placa')}" th:errors="*{placa}" class="fleet-field-help fleet-field-error"></span>
                             </div>
                             <div class="fleet-field">
                                 <label for="modelo">Modelo <small>MARCA Y REFERENCIA</small></label>
                                 <div class="fleet-input-wrap">
                                     <i class="fas fa-gears" aria-hidden="true"></i>
-                                    <input id="modelo" type="text" th:field="*{modelo}" placeholder="Ej. Volvo 9700" autocomplete="off" required maxlength="100">
+                                    <input id="modelo" type="text" th:field="*{modelo}" placeholder="Ej. Volvo 9700" autocomplete="off" required maxlength="50">
                                     <span class="fleet-input-state"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
                                 </div>
+                                <span th:if="${#fields.hasErrors('modelo')}" th:errors="*{modelo}" class="fleet-field-help fleet-field-error"></span>
                             </div>
 
                             <div class="fleet-field">

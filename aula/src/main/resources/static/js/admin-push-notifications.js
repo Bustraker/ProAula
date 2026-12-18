@@ -6,9 +6,34 @@ let activeMessaging;
 if (statusMessage && enableButton && disableButton && "serviceWorker" in navigator && "Notification" in window) {
   const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
   const csrfHeader = document.querySelector('meta[name="csrf-header"]')?.content;
+  enableButton.dataset.loading = "false";
+  disableButton.dataset.loading = "false";
+
+  function startPushLoading(button, message) {
+    const region = button.closest(".request-hero");
+    return window.ProjectLoading && region
+      ? window.ProjectLoading.start(region, message, {
+        hints: [
+          "Estamos conectando este dispositivo de forma segura.",
+          "Mantén esta página abierta mientras termina la configuración.",
+          "El estado final aparecerá aquí cuando esté listo."
+        ]
+      })
+      : null;
+  }
+
+  function fetchWithTimeout(url, options, timeoutMs = 10000) {
+    if (typeof AbortController !== "function") {
+      return fetch(url, options);
+    }
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    return fetch(url, { ...options, signal: controller.signal })
+      .finally(() => window.clearTimeout(timer));
+  }
 
   async function requestJson(url) {
-    const response = await fetch(url, { credentials: "same-origin" });
+    const response = await fetchWithTimeout(url, { credentials: "same-origin" });
     if (!response.ok) {
       throw new Error(`No se pudo cargar la configuración de notificaciones (${response.status}).`);
     }
@@ -18,7 +43,7 @@ if (statusMessage && enableButton && disableButton && "serviceWorker" in navigat
   async function saveToken(url, method, token) {
     const headers = { "Content-Type": "application/json" };
     if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
-    const response = await fetch(url, {
+    const response = await fetchWithTimeout(url, {
       method,
       credentials: "same-origin",
       headers,
@@ -31,16 +56,21 @@ if (statusMessage && enableButton && disableButton && "serviceWorker" in navigat
 
   enableButton.addEventListener("click", async () => {
     enableButton.disabled = true;
-    statusMessage.textContent = "Conectando las notificaciones...";
+    enableButton.setAttribute("aria-busy", "true");
+    statusMessage.textContent = "Conectando las notificaciones…";
+    const loading = startPushLoading(enableButton, "Conectando las notificaciones…");
     try {
+      loading?.update("Verificando configuración del servidor…", "Confirmando credenciales de mensajería segura.");
       const config = await requestJson("/api/firebase/config");
       if (!config.pushConfigured) {
         throw new Error("Falta configurar FIREBASE_VAPID_KEY en el servidor.");
       }
+      loading?.update("Solicitando permiso del navegador…", "Acepta la ventana del navegador si aparece para recibir avisos.");
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
         throw new Error("El navegador no concedió permiso para mostrar notificaciones.");
       }
+      loading?.update("Registrando servicio en segundo plano…", "Configurando canal de recepción en este navegador.");
       const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
       const { getApp, getApps, initializeApp } = await import("https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js");
       const { getMessaging, getToken } = await import("https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js");
@@ -56,6 +86,7 @@ if (statusMessage && enableButton && disableButton && "serviceWorker" in navigat
       const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
       const messaging = getMessaging(app);
       activeMessaging = messaging;
+      loading?.update("Vinculando este dispositivo…", "Generando y guardando la suscripción cifrada.");
       const token = await getToken(messaging, {
         vapidKey: config.vapidKey,
         serviceWorkerRegistration: registration
@@ -68,6 +99,8 @@ if (statusMessage && enableButton && disableButton && "serviceWorker" in navigat
     } catch (error) {
       statusMessage.textContent = error instanceof Error ? error.message : "No se pudieron activar las notificaciones.";
     } finally {
+      if (loading) loading.stop();
+      enableButton.removeAttribute("aria-busy");
       enableButton.disabled = false;
     }
   });
@@ -76,17 +109,22 @@ if (statusMessage && enableButton && disableButton && "serviceWorker" in navigat
     const token = disableButton.dataset.token;
     if (!token) return;
     disableButton.disabled = true;
+    disableButton.setAttribute("aria-busy", "true");
+    const loading = startPushLoading(disableButton, "Desactivando las notificaciones…");
     try {
       if (activeMessaging) {
         const { deleteToken } = await import("https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js");
         await deleteToken(activeMessaging);
       }
+      loading?.update("Cerrando suscripción del dispositivo…", "Eliminando el registro en el servidor.");
       await saveToken("/api/admin/push-subscriptions", "DELETE", token);
       disableButton.hidden = true;
       statusMessage.textContent = "Se desactivaron las notificaciones para este dispositivo.";
     } catch (error) {
       statusMessage.textContent = error instanceof Error ? error.message : "No se pudieron desactivar las notificaciones.";
     } finally {
+      if (loading) loading.stop();
+      disableButton.removeAttribute("aria-busy");
       disableButton.disabled = false;
     }
   });

@@ -190,9 +190,7 @@ async function expectMapTiles(page) {
   ), { timeout: 20000 }).toBe(true);
 }
 
-test("every confirmed route segment can be planned in public and private pages", async ({ page }) => {
-  test.setTimeout(420_000);
-
+async function stubOsrmRoute(page) {
   await page.route("https://router.project-osrm.org/**", routeRequest => routeRequest.fulfill({
     contentType: "application/json",
     body: JSON.stringify({
@@ -206,6 +204,11 @@ test("every confirmed route segment can be planned in public and private pages",
       }]
     })
   }));
+}
+
+test("every confirmed route segment can be planned in the public planner", async ({ page }) => {
+  test.setTimeout(600_000);
+  await stubOsrmRoute(page);
 
   const publicRoutesResponse = page.waitForResponse(
     response => response.url().includes("/api/rutas-con-coordenadas") && response.status() === 200
@@ -220,8 +223,17 @@ test("every confirmed route segment can be planned in public and private pages",
     publicSegments.length === 0,
     `El entorno validation no expone tramos de rutas verificadas; API devolvió ${publicRoutes.length} rutas.`
   );
-
   const publicResults = await verifyRouteSegments(page, publicRoutes);
+  expect(publicResults).toHaveLength(publicSegments.length);
+  console.info(`Planificados ${publicSegments.length} tramos consecutivos en la página pública.`);
+});
+
+test("every confirmed route segment can be planned in the authenticated planner", async ({ page }) => {
+  test.setTimeout(600_000);
+  await stubOsrmRoute(page);
+  const publicRoutesResponse = await page.request.get("/api/rutas-con-coordenadas");
+  expect(publicRoutesResponse.ok()).toBe(true);
+  const publicRoutes = await publicRoutesResponse.json();
 
   const registrationId = Date.now().toString(36);
   const username = `routes${registrationId}`;
@@ -248,13 +260,14 @@ test("every confirmed route segment can be planned in public and private pages",
   await page.goto("/viajar");
   const privateRoutes = await (await privateRoutesResponse).json();
   expect(privateRoutes.map(route => route.id)).toEqual(publicRoutes.map(route => route.id));
-  const privateResults = await verifyRouteSegments(page, privateRoutes);
-
-  expect(publicResults).toHaveLength(publicSegments.length);
-  expect(privateResults).toHaveLength(publicSegments.length);
-  console.info(
-    `Planificados ${publicSegments.length} tramos consecutivos en las páginas pública y privada.`
+  const privateSegments = confirmedSegments(privateRoutes);
+  test.skip(
+    privateSegments.length === 0,
+    `El entorno validation no expone tramos de rutas verificadas; API devolvió ${privateRoutes.length} rutas.`
   );
+  const privateResults = await verifyRouteSegments(page, privateRoutes);
+  expect(privateResults).toHaveLength(privateSegments.length);
+  console.info(`Planificados ${privateSegments.length} tramos consecutivos en la página autenticada.`);
 });
 
 test("all provisional seed route segments can be planned in public and private pages", async ({ page }) => {

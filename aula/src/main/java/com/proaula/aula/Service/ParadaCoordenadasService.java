@@ -32,12 +32,20 @@ public class ParadaCoordenadasService {
         });
     }
 
+    private static final int MAX_OBSERVACIONES_LENGTH = 1000;
+
     @Transactional
     public Optional<Parada> actualizarAccesibilidad(Long paradaId, Boolean accesible, String observaciones) {
         return paradaRepository.findById(paradaId).map(parada -> {
             parada.setAccesibleMovilidadReducida(accesible);
-            parada.setObservacionesAccesibilidad(
-                observaciones == null || observaciones.isBlank() ? null : observaciones.trim());
+            String cleaned = observaciones == null
+                ? ""
+                : observaciones.replaceAll("[\\p{Cntrl}&&[^\\r\\n\\t]]", "").trim();
+            if (cleaned.length() > MAX_OBSERVACIONES_LENGTH) {
+                throw new IllegalArgumentException(
+                    "Las observaciones de accesibilidad no pueden superar " + MAX_OBSERVACIONES_LENGTH + " caracteres.");
+            }
+            parada.setObservacionesAccesibilidad(cleaned.isEmpty() ? null : cleaned);
             return paradaRepository.saveAndFlush(parada);
         });
     }

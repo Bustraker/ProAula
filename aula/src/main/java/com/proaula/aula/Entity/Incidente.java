@@ -15,7 +15,15 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "incidente")
+@Table(
+    name = "incidente",
+    indexes = {
+        @jakarta.persistence.Index(name = "idx_incidente_ruta_estado_fecha", columnList = "ruta_id, estado, fecha_reporte"),
+        @jakarta.persistence.Index(name = "idx_incidente_estado", columnList = "estado"),
+        @jakarta.persistence.Index(name = "idx_incidente_tipo", columnList = "tipo"),
+        @jakarta.persistence.Index(name = "idx_incidente_fecha_reporte", columnList = "fecha_reporte")
+    }
+)
 public class Incidente {
 
     @Id

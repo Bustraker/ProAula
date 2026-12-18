@@ -2,13 +2,14 @@ function updateDashboardDate() {
     const date = document.getElementById('dashboardDate');
     if (!date) return;
 
+    const now = new Date();
     date.textContent = new Intl.DateTimeFormat('es-CO', {
         weekday: 'long',
         day: 'numeric',
         month: 'long',
         year: 'numeric'
-    }).format(new Date());
-    date.dateTime = new Date().toISOString();
+    }).format(now);
+    date.dateTime = now.toISOString();
 }
 
 function animateDashboardNumber(element) {
@@ -67,19 +68,34 @@ function initializeDashboardMotion(root = document) {
     revealElements.forEach(element => revealObserver.observe(element));
 
     root.querySelectorAll('.stat-card').forEach(card => {
+        let tiltFrame = 0;
+        let lastEvent = null;
+
         card.addEventListener('pointermove', event => {
             if (event.pointerType !== 'mouse') return;
+            lastEvent = { x: event.clientX, y: event.clientY };
+            if (tiltFrame) return;
 
-            const bounds = card.getBoundingClientRect();
-            const x = (event.clientX - bounds.left) / bounds.width;
-            const y = (event.clientY - bounds.top) / bounds.height;
-            card.style.setProperty('--pointer-x', `${x * 100}%`);
-            card.style.setProperty('--pointer-y', `${y * 100}%`);
-            card.style.setProperty('--tilt-x', `${(x - 0.5) * 3}deg`);
-            card.style.setProperty('--tilt-y', `${(0.5 - y) * 3}deg`);
+            tiltFrame = window.requestAnimationFrame(() => {
+                tiltFrame = 0;
+                if (!lastEvent) return;
+                const bounds = card.getBoundingClientRect();
+                if (!bounds.width || !bounds.height) return;
+                const x = (lastEvent.x - bounds.left) / bounds.width;
+                const y = (lastEvent.y - bounds.top) / bounds.height;
+                card.style.setProperty('--pointer-x', `${x * 100}%`);
+                card.style.setProperty('--pointer-y', `${y * 100}%`);
+                card.style.setProperty('--tilt-x', `${(x - 0.5) * 3}deg`);
+                card.style.setProperty('--tilt-y', `${(0.5 - y) * 3}deg`);
+            });
         });
 
         card.addEventListener('pointerleave', () => {
+            lastEvent = null;
+            if (tiltFrame) {
+                window.cancelAnimationFrame(tiltFrame);
+                tiltFrame = 0;
+            }
             card.style.setProperty('--tilt-x', '0deg');
             card.style.setProperty('--tilt-y', '0deg');
         });
@@ -89,16 +105,39 @@ function initializeDashboardMotion(root = document) {
 async function refreshDashboard(button, status) {
     const statusLabel = status.querySelector('.refresh-status-label');
     const statusIcon = status.querySelector('i');
+    const buttonLabel = button.querySelector('span');
+    const buttonIcon = button.querySelector('i');
+    const loadingTarget = document.querySelector('.content-wrapper');
+    const loadingBlock = window.ProjectLoading && loadingTarget
+        ? window.ProjectLoading.start(loadingTarget, 'Actualizando el resumen operativo…', {
+            progressive: true,
+            hints: [
+                'Estamos consultando los indicadores de flota, rutas e incidentes.',
+                'El panel se organizará automáticamente en cuanto lleguen los datos.',
+                'Puedes seguir explorando las demás secciones sin esperar.'
+            ]
+        })
+        : null;
     button.disabled = true;
+    button.classList.add('is-loading');
+    button.setAttribute('aria-busy', 'true');
+    if (buttonLabel) buttonLabel.textContent = 'Actualizando…';
+    if (buttonIcon) buttonIcon.className = 'fas fa-circle-notch fa-spin';
     status.classList.remove('is-error');
-    status.classList.add('loading');
-    statusLabel.textContent = 'Actualizando...';
-    statusIcon.className = 'fas fa-circle-notch fa-spin';
+    status.classList.add('is-loading');
+    statusLabel.textContent = 'Actualizando indicadores…';
+    statusIcon.className = 'fas fa-circle-notch';
 
+    const abortController = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeoutId = abortController ? window.setTimeout(() => abortController.abort(), 10000) : null;
     try {
-        const response = await fetch(window.location.href, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        });
+        const fetchOptions = {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            cache: 'no-store'
+        };
+        if (abortController) fetchOptions.signal = abortController.signal;
+        const response = await fetch(window.location.href, fetchOptions);
+        if (timeoutId) window.clearTimeout(timeoutId);
         if (!response.ok) {
             throw new Error(`La solicitud terminó con estado ${response.status}`);
         }
@@ -119,10 +158,18 @@ async function refreshDashboard(button, status) {
     } catch (error) {
         console.error('Error al actualizar el dashboard:', error);
         status.classList.add('is-error');
-        statusLabel.textContent = 'No se pudo actualizar';
+        statusLabel.textContent = error && error.name === 'AbortError'
+            ? 'Tiempo de espera agotado'
+            : 'No se pudo actualizar';
         statusIcon.className = 'fas fa-exclamation-circle';
     } finally {
-        status.classList.remove('loading');
+        if (timeoutId) window.clearTimeout(timeoutId);
+        if (loadingBlock) loadingBlock.stop();
+        status.classList.remove('is-loading');
+        button.classList.remove('is-loading');
+        button.removeAttribute('aria-busy');
+        if (buttonLabel) buttonLabel.textContent = 'Actualizar';
+        if (buttonIcon) buttonIcon.className = 'fas fa-sync-alt';
         button.disabled = false;
     }
 }

@@ -23,6 +23,7 @@ public class LegalConsentEnforcementFilter extends OncePerRequestFilter {
         "/oauth2/preauthorize", "/oauth2/consentir", "/legal/consentir", "/legal/revocar",
         "/terminos", "/terminos.html", "/privacidad", "/privacidad.html",
         "/contacto", "/contacto_public", "/contacto_usuario",
+        "/public_index_3", "/index_3_public", "/viajar_public",
         "/logout", "/error", "/favicon.ico", "/actuator/health"
     );
 
@@ -63,7 +64,12 @@ public class LegalConsentEnforcementFilter extends OncePerRequestFilter {
 
     private String applicationPath(HttpServletRequest request) {
         String contextPath = request.getContextPath();
-        return request.getRequestURI().substring(contextPath.length());
+        String path = request.getRequestURI().substring(contextPath.length());
+        int matrixIndex = path.indexOf(';');
+        if (matrixIndex >= 0) {
+            path = path.substring(0, matrixIndex);
+        }
+        return path;
     }
 
     private boolean isExempt(String path, String method) {
@@ -79,11 +85,8 @@ public class LegalConsentEnforcementFilter extends OncePerRequestFilter {
                 && ("/api/rutas".equals(path) || "/api/rutas-con-coordenadas".equals(path)
                     || path.startsWith("/api/incidentes/ruta/")
                     || path.startsWith("/api/llegadas/") || "/api/map/tiles".equals(path)))
-            || path.startsWith("/rutas/")
-            || path.startsWith("/ruta/")
-            || path.startsWith("/buses/")
-            || path.startsWith("/public_index_3")
-            || path.startsWith("/index_3_public")
-            || path.startsWith("/viajar_public");
+            || ("GET".equalsIgnoreCase(method)
+                && ("/rutas".equals(path) || path.startsWith("/rutas/detalle/")
+                    || path.startsWith("/ruta/")));
     }
 }

@@ -4,8 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,12 +18,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap;
 import jakarta.validation.Valid;
 
 import com.proaula.aula.Entity.Ruta;
 import com.proaula.aula.Entity.RutaParada;
 import com.proaula.aula.Service.BarrioService;
 import com.proaula.aula.Service.RutaService;
+import com.proaula.aula.exception.AulaException;
 
 import java.util.Objects;
 
@@ -47,6 +53,7 @@ public class RutaController {
                                   @RequestParam(required = false) String error) {
         Ruta ruta = rutaService.getRutaById(id);
         model.addAttribute("ruta", ruta);
+        model.addAttribute("rutaNoEncontrada", ruta == null);
         model.addAttribute("barrios", ruta != null ? ruta.getBarrios() : new ArrayList<>());
         model.addAttribute("barriosOrdenadosTexto",
             ruta != null && Boolean.TRUE.equals(ruta.getVerificada()) && ruta.isOrdenBarriosConfirmado()
@@ -55,17 +62,20 @@ public class RutaController {
         model.addAttribute("ordenPendiente", ruta != null
             && (!Boolean.TRUE.equals(ruta.getVerificada()) || !ruta.isOrdenBarriosConfirmado()));
         model.addAttribute("errorBarrios", ERROR_BARRIOS.equals(error));
+        model.addAttribute("errorGuardado", "guardado".equals(error));
         model.addAttribute("rutas", rutaService.getAllRutas());
         return "Admin/editar_ruta";
     }
 
     @PostMapping("/editar-ruta/{id}")
     public String guardarEdicionRuta(@PathVariable Long id, @ModelAttribute Ruta ruta,
-                                     @RequestParam String barriosOrdenadosTexto,
+                                     @RequestParam(required = false) String barriosOrdenadosTexto,
                                      @RequestParam(value = "accesibleMovilidadReducida", required = false)
-                                     Boolean accesibleMovilidadReducida) {
+                                     Boolean accesibleMovilidadReducida,
+                                     RedirectAttributes redirectAttributes) {
         Ruta rutaExistente = rutaService.getRutaById(id);
         if (rutaExistente == null) {
+            redirectAttributes.addFlashAttribute("errorRutaNoEncontrada", true);
             return "redirect:/editar-ruta";
         }
 
@@ -87,8 +97,17 @@ public class RutaController {
         rutaExistente.setDestino(destino);
         rutaExistente.setVerificada(Boolean.TRUE.equals(ruta.getVerificada()));
         rutaExistente.setAccesibleMovilidadReducida(accesibleMovilidadReducida);
-        rutaService.saveRuta(rutaExistente, cambio);
-        return "redirect:/editar-ruta";
+        try {
+            rutaService.saveRuta(rutaExistente, cambio);
+            redirectAttributes.addFlashAttribute("mensaje", "Ruta actualizada correctamente.");
+            return "redirect:/editar-ruta";
+        } catch (DataAccessException ex) {
+            return "redirect:/editar-ruta/" + id + "?error=guardado";
+        }
+    }
+
+    public String guardarEdicionRuta(Long id, Ruta ruta, String barriosOrdenadosTexto, Boolean accesibleMovilidadReducida) {
+        return guardarEdicionRuta(id, ruta, barriosOrdenadosTexto, accesibleMovilidadReducida, new RedirectAttributesModelMap());
     }
 
     // Vista pública para usuarios - Lista de rutas
@@ -159,9 +178,17 @@ public class RutaController {
     public String detalleRuta(@PathVariable Long id, Model model) {
         Ruta ruta = rutaService.getRutaById(id);
         if (ruta != null) {
+            java.util.EnumMap<RutaParada.Sentido, List<RutaParada>> porSentido =
+                rutaService.getParadasAgrupadasPorRutas(List.of(id)).get(id);
+            List<RutaParada> paradasIda = porSentido != null
+                ? porSentido.getOrDefault(RutaParada.Sentido.IDA, List.of())
+                : List.of();
+            List<RutaParada> paradasVuelta = porSentido != null
+                ? porSentido.getOrDefault(RutaParada.Sentido.VUELTA, List.of())
+                : List.of();
             model.addAttribute("ruta", ruta);
-            model.addAttribute("paradasIda", rutaService.getParadasPorSentido(id, RutaParada.Sentido.IDA));
-            model.addAttribute("paradasVuelta", rutaService.getParadasPorSentido(id, RutaParada.Sentido.VUELTA));
+            model.addAttribute("paradasIda", paradasIda);
+            model.addAttribute("paradasVuelta", paradasVuelta);
             model.addAttribute("paradasRuta", rutaService.getParadasPorRuta(id));
             return "detalle-ruta";
         }
@@ -186,32 +213,78 @@ public class RutaController {
         model.addAttribute("newRuta", new Ruta());
         model.addAttribute("errorBarrios", ERROR_BARRIOS.equals(error));
         model.addAttribute("errorRelaciones", "relaciones".equals(error));
+        model.addAttribute("errorDatos", "datos".equals(error));
+        model.addAttribute("errorDuplicado", "duplicado".equals(error));
+        model.addAttribute("errorInexistente", "inexistente".equals(error));
         return "Admin/agregar_rutas";
     }
 
     @PostMapping("/rutas")
-    public String agregarRuta(@Valid @ModelAttribute Ruta ruta, @RequestParam String barriosOrdenadosTexto) {
+    public String agregarRuta(@Valid @ModelAttribute Ruta ruta,
+                              BindingResult bindingResult,
+                              @RequestParam(required = false) String barriosOrdenadosTexto,
+                              RedirectAttributes redirectAttributes) {
+        if (ruta.getNombre() != null) {
+            ruta.setNombre(ruta.getNombre().trim());
+        }
+        if (ruta.getColorHex() == null || ruta.getColorHex().isBlank()) {
+            ruta.setColorHex("#3498db");
+        } else {
+            ruta.setColorHex(ruta.getColorHex().trim());
+        }
+        if (bindingResult.hasErrors()) {
+            return "redirect:/rutas/admin?error=datos";
+        }
         List<String> barriosOrdenados = procesarBarrios(barriosOrdenadosTexto);
         if (barriosOrdenados.stream().distinct().count() < 2) {
             return "redirect:/rutas/admin?error=barrios";
         }
+        ruta.setId(null);
+        ruta.setCodigo(null);
+        ruta.setBuses(new ArrayList<>());
+        ruta.setParadas(new ArrayList<>());
+        ruta.setParadasEnRuta(new ArrayList<>());
+        ruta.setHorarios(new ArrayList<>());
         ruta.setBarrios(new ArrayList<>(barriosOrdenados));
         ruta.setBarriosOrdenados(barriosOrdenados);
         ruta.setOrigen(barriosOrdenados.get(0));
         ruta.setDestino(barriosOrdenados.get(barriosOrdenados.size() - 1));
-        rutaService.saveRuta(ruta);
-        return "redirect:/rutas";
+        try {
+            rutaService.saveRuta(ruta);
+            redirectAttributes.addFlashAttribute("mensaje", "Ruta registrada correctamente.");
+            return "redirect:/rutas";
+        } catch (DataIntegrityViolationException ex) {
+            return "redirect:/rutas/admin?error=duplicado";
+        }
+    }
+
+    public String agregarRuta(Ruta ruta, String barriosOrdenadosTexto) {
+        return agregarRuta(
+            ruta,
+            new BeanPropertyBindingResult(ruta, "ruta"),
+            barriosOrdenadosTexto,
+            new RedirectAttributesModelMap());
     }
 
     @PostMapping("/eliminar-ruta/{id}")
     public String eliminarRuta(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        if (rutaService.findById(id).isEmpty()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "La ruta solicitada ya no existe.");
+            return "redirect:/rutas/admin?error=inexistente";
+        }
         if (rutaService.hasRelatedRecords(id)) {
             redirectAttributes.addFlashAttribute("errorMessage",
                 "No se puede eliminar la ruta porque tiene buses, paradas, incidentes o historial asociado.");
             return "redirect:/rutas/admin?error=relaciones";
         }
-        rutaService.deleteRuta(id);
-        return "redirect:/rutas";
+        try {
+            rutaService.deleteRuta(id);
+            redirectAttributes.addFlashAttribute("mensaje", "Ruta eliminada correctamente.");
+            return "redirect:/rutas";
+        } catch (AulaException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/rutas/admin?error=relaciones";
+        }
     }
 
     // Procesa barrios de ruta desde texto o lista.

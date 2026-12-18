@@ -2,6 +2,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const sidebar = document.querySelector('.sidebar');
     const toggleButton = document.querySelector('.sidebar-toggle');
 
+    if (toggleButton && sidebar) {
+        toggleButton.addEventListener('click', function() {
+            sidebar.classList.toggle('collapsed');
+        });
+    }
+
     if (window.innerWidth <= 768 && sidebar) {
         sidebar.classList.add('collapsed');
     }

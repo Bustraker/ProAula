@@ -45,9 +45,9 @@ class ExternalProviderLoginPageTest {
         mockMvc.perform(get("/inicio-de-sesion-mejorado"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
-                "/css/accessibility.css")))
+                "/css/login-scene.css")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
-                "/js/accessibility.js")))
+                "/js/login-scene.js")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
                 "/oauth2/consentir?provider=github")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
@@ -128,8 +128,7 @@ class ExternalProviderLoginPageTest {
     void authenticationPagesShowTheirDistinctPurposeScenes() throws Exception {
         mockMvc.perform(get("/inicio-de-sesion-mejorado"))
             .andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("auth-page--login")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("QUÉ BUENO TENERTE DE VUELTA")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("login-scene.css")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("<h1 id=\"loginTitle\">Inicia sesión</h1>")))
             .andExpect(content().string(org.hamcrest.Matchers.not(
                 org.hamcrest.Matchers.containsString("name=\"legalConsent\""))))
@@ -137,16 +136,24 @@ class ExternalProviderLoginPageTest {
                 org.hamcrest.Matchers.containsString("name=\"adultConfirmed\""))))
             .andExpect(content().string(org.hamcrest.Matchers.not(
                 org.hamcrest.Matchers.containsString("route-map__bus"))))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("auth-kinetic.css?v=kinetic-1")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("BOCAGRANDE")));
 
         mockMvc.perform(get("/registro-mejorado"))
             .andExpect(status().isOk())
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("auth-page--register")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("TU VIAJE EMPIEZA AQUÍ")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("register-scene.css")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("<h1 id=\"registerTitle\">Crea tu cuenta</h1>")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/registro\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"passwordConfirm\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"legalVersion\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"mayorEdad\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"terminos\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                "data-loading-message=\"Creando tu cuenta y verificando tus datos...\"")))
             .andExpect(content().string(org.hamcrest.Matchers.not(
                 org.hamcrest.Matchers.containsString("route-map__bus"))))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("auth-kinetic.css?v=kinetic-1")));
+            .andExpect(content().string(org.hamcrest.Matchers.not(
+                org.hamcrest.Matchers.containsString("BT_SUBMIT"))))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Terminal de Transporte")));
     }
 
     @Test

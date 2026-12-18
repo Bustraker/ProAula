@@ -67,10 +67,18 @@ public class ReportesAnalyticsService {
     }
 
     public ReportesAnalyticsResponse obtenerIndicadores() {
-        Map<String, Long> flotaPorEstado = distribucionFlota();
+        DistributionResult flotaPorEstado = distribucionFlota();
         Map<String, Long> flotaPorOcupacion = distribucionOcupacion();
-        Map<String, Long> rutasPorEstado = distribucionRutas();
+        long rutasVerificadas = rutaRepository.countByVerificadaTrue();
+        DistributionResult rutasPorEstado = distribucionRutas(rutasVerificadas);
+        long rutasActivas = rutasPorEstado.distribution().getOrDefault("Activas", 0L);
         Map<String, Long> incidentesPorEstado = distribucionIncidentesPorEstado();
+        long totalIncidentes = sumarValores(incidentesPorEstado);
+        long incidentesPorAtender = incidentesPorEstado.entrySet().stream()
+            .filter(entry -> "PENDIENTE".equalsIgnoreCase(entry.getKey())
+                || "EN_ATENCION".equalsIgnoreCase(entry.getKey()))
+            .mapToLong(Map.Entry::getValue)
+            .sum();
         List<ReportesAnalyticsResponse.Categoria> incidentesPorTipo =
             incidenteRepository.contarPorTipo().stream()
                 .map(fila -> new ReportesAnalyticsResponse.Categoria(
@@ -89,23 +97,22 @@ public class ReportesAnalyticsService {
             modeloPrioridadCoberturaService.analizarCobertura(datosSinteticosConfigurados);
 
         return new ReportesAnalyticsResponse(
-            busRepository.count(),
-            rutaRepository.count(),
-            rutaRepository.countByEstado(Ruta.Estado.ACTIVA),
-            rutaRepository.countByVerificadaTrue(),
+            flotaPorEstado.total(),
+            rutasPorEstado.total(),
+            rutasActivas,
+            rutasVerificadas,
             usuarioRepository.count(),
             paradaRepository.count(),
             paradaRepository.countByEstado(Parada.Estado.ACTIVA),
             viajeRepository.count(),
             pasajeRepository.count(),
-            incidenteRepository.count(),
-            incidenteRepository.countByEstadoIgnoreCase("PENDIENTE")
-                + incidenteRepository.countByEstadoIgnoreCase("EN_ATENCION"),
+            totalIncidentes,
+            incidentesPorAtender,
             favoritoRepository.count(),
             datosSinteticosConfigurados,
-            flotaPorEstado,
+            flotaPorEstado.distribution(),
             flotaPorOcupacion,
-            rutasPorEstado,
+            rutasPorEstado.distribution(),
             incidentesPorEstado,
             incidentesPorTipo,
             rutasMasConsultadas,
@@ -113,30 +120,79 @@ public class ReportesAnalyticsService {
             prioridadCoberturaBarrios);
     }
 
-    private Map<String, Long> distribucionFlota() {
+    private record DistributionResult(Map<String, Long> distribution, long total) {}
+
+    private long sumarValores(Map<String, Long> conteos) {
+        long total = 0L;
+        for (Long valor : conteos.values()) {
+            if (valor != null) {
+                total += valor;
+            }
+        }
+        return total;
+    }
+
+    private DistributionResult distribucionFlota() {
         Map<String, Long> result = new LinkedHashMap<>();
-        result.put("Activos", busRepository.countByEstado(Bus.Estado.ACTIVO));
-        result.put("En mantenimiento", busRepository.countByEstado(Bus.Estado.MANTENIMIENTO));
-        result.put("Fuera de servicio", busRepository.countByEstado(Bus.Estado.FUERA_SERVICIO));
-        return result;
+        result.put("Activos", 0L);
+        result.put("En mantenimiento", 0L);
+        result.put("Fuera de servicio", 0L);
+        long total = 0L;
+        for (Object[] fila : busRepository.contarPorEstado()) {
+            long cantidad = ((Number) fila[1]).longValue();
+            total += cantidad;
+            if (fila[0] instanceof Bus.Estado estado) {
+                switch (estado) {
+                    case ACTIVO -> result.put("Activos", cantidad);
+                    case MANTENIMIENTO -> result.put("En mantenimiento", cantidad);
+                    case FUERA_SERVICIO -> result.put("Fuera de servicio", cantidad);
+                }
+            }
+        }
+        return new DistributionResult(result, total);
     }
 
     private Map<String, Long> distribucionOcupacion() {
         Map<String, Long> result = new LinkedHashMap<>();
-        result.put("Baja", busRepository.countByNivelOcupacionActual(Bus.NivelOcupacion.BAJA));
-        result.put("Media", busRepository.countByNivelOcupacionActual(Bus.NivelOcupacion.MEDIA));
-        result.put("Alta", busRepository.countByNivelOcupacionActual(Bus.NivelOcupacion.ALTA));
-        result.put("Sin dato", busRepository.countByNivelOcupacionActual(Bus.NivelOcupacion.SIN_DATO));
+        result.put("Baja", 0L);
+        result.put("Media", 0L);
+        result.put("Alta", 0L);
+        result.put("Sin dato", 0L);
+        for (Object[] fila : busRepository.contarPorNivelOcupacionActual()) {
+            long cantidad = ((Number) fila[1]).longValue();
+            if (fila[0] instanceof Bus.NivelOcupacion nivel) {
+                switch (nivel) {
+                    case BAJA -> result.put("Baja", cantidad);
+                    case MEDIA -> result.put("Media", cantidad);
+                    case ALTA -> result.put("Alta", cantidad);
+                    case SIN_DATO -> result.merge("Sin dato", cantidad, Long::sum);
+                }
+            } else {
+                result.merge("Sin dato", cantidad, Long::sum);
+            }
+        }
         return result;
     }
 
-    private Map<String, Long> distribucionRutas() {
+    private DistributionResult distribucionRutas(long rutasVerificadas) {
         Map<String, Long> result = new LinkedHashMap<>();
-        result.put("Activas", rutaRepository.countByEstado(Ruta.Estado.ACTIVA));
-        result.put("Inactivas", rutaRepository.countByEstado(Ruta.Estado.INACTIVA));
-        result.put("Suspendidas", rutaRepository.countByEstado(Ruta.Estado.SUSPENDIDA));
-        result.put("Verificadas", rutaRepository.countByVerificadaTrue());
-        return result;
+        result.put("Activas", 0L);
+        result.put("Inactivas", 0L);
+        result.put("Suspendidas", 0L);
+        result.put("Verificadas", rutasVerificadas);
+        long total = 0L;
+        for (Object[] fila : rutaRepository.contarPorEstado()) {
+            long cantidad = ((Number) fila[1]).longValue();
+            total += cantidad;
+            if (fila[0] instanceof Ruta.Estado estado) {
+                switch (estado) {
+                    case ACTIVA -> result.put("Activas", cantidad);
+                    case INACTIVA -> result.put("Inactivas", cantidad);
+                    case SUSPENDIDA -> result.put("Suspendidas", cantidad);
+                }
+            }
+        }
+        return new DistributionResult(result, total);
     }
 
     private Map<String, Long> distribucionIncidentesPorEstado() {

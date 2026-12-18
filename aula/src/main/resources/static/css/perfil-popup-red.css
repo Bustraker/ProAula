@@ -1,9 +1,9 @@
 /* -------------------------------------------------
-   Ventana emergente “Viaje” – Tema rojo, premium y clean
+   Ventana emergente “Viaje” – Tema Azul Bustraker unificado
    ------------------------------------------------- */
 :root {
-    --clr-primary: #e53935;          /* rojo dominante */
-    --clr-primary-dark: #b71c1c;
+    --clr-primary: #1a73e8;          /* azul dominante Bustraker */
+    --clr-primary-dark: #082b50;
     --clr-bg-light: #f9f9f9;
     --clr-bg-dark: #1e1e1e;
     --clr-card-light: rgba(255,255,255,.93);

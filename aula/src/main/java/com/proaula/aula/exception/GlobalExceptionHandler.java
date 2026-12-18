@@ -44,18 +44,25 @@ public class GlobalExceptionHandler {
     public Object handleAulaException(AulaException ex, Model model, HttpServletRequest request,
                                       HttpServletResponse response) {
         logger.warn("AulaException: {}", ex.getMessage());
+        boolean unauthorized = "UNAUTHORIZED".equals(ex.getErrorCode());
         boolean conflict = "RESOURCE_IN_USE".equals(ex.getErrorCode())
-                || "EMAIL_ALREADY_EXISTS".equals(ex.getErrorCode());
-        HttpStatus status = "INCIDENT_NOT_FOUND".equals(ex.getErrorCode())
+                || "EMAIL_ALREADY_EXISTS".equals(ex.getErrorCode())
+                || "CONFLICT".equals(ex.getErrorCode());
+        boolean notFound = "INCIDENT_NOT_FOUND".equals(ex.getErrorCode())
                 || "ROUTE_NOT_FOUND".equals(ex.getErrorCode())
                 || "FAVORITE_NOT_FOUND".equals(ex.getErrorCode())
                 || "NOTIFICATION_NOT_FOUND".equals(ex.getErrorCode())
-                || "STOP_NOT_FOUND".equals(ex.getErrorCode())
-                ? HttpStatus.NOT_FOUND
-                : conflict ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+                || "STOP_NOT_FOUND".equals(ex.getErrorCode());
+        HttpStatus status = unauthorized ? HttpStatus.UNAUTHORIZED
+                : notFound ? HttpStatus.NOT_FOUND
+                : conflict ? HttpStatus.CONFLICT
+                : HttpStatus.BAD_REQUEST;
+        String view = unauthorized ? "error/401"
+                : conflict ? "error/409"
+                : notFound ? "error/404"
+                : "error/400";
         return respond(status, ex.getErrorCode(), ex.getMessage(),
-            conflict ? "error/409" : status == HttpStatus.NOT_FOUND ? "error/404" : "error/400",
-            model, request, response, Map.of());
+            view, model, request, response, Map.of());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -117,8 +124,19 @@ public class GlobalExceptionHandler {
         HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
         String message = ex.getReason() == null ? status.getReasonPhrase() : ex.getReason();
         logger.warn("Request rejected with HTTP {}: {}", status.value(), message);
-        return respond(status, status.name(), message, "error/500",
+        return respond(status, status.name(), message, resolveErrorView(status),
             model, request, response, Map.of());
+    }
+
+    private String resolveErrorView(HttpStatus status) {
+        return switch (status) {
+            case BAD_REQUEST -> "error/400";
+            case UNAUTHORIZED -> "error/401";
+            case FORBIDDEN -> "error/403";
+            case NOT_FOUND -> "error/404";
+            case CONFLICT -> "error/409";
+            default -> "error/500";
+        };
     }
 
     @ExceptionHandler(Exception.class)

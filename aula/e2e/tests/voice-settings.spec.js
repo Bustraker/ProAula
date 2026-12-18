@@ -180,3 +180,82 @@ test("authenticated voice preferences prioritize Colombian speech and persist", 
   spokenBeforeMapSelection
   )).toBe(true);
 });
+
+test("general accessibility voice controls read, pause, resume, stop, and persist", async ({ page }) => {
+  await page.addInitScript(() => {
+    const voices = [
+      { name: "Voz de España", lang: "es-ES", voiceURI: "test-es-es" },
+      { name: "Voz de Colombia", lang: "es-CO", voiceURI: "test-es-co" }
+    ];
+    window.__accessibilitySpeech = { events: [], cancelled: 0, speaking: false, paused: false };
+    window.SpeechSynthesisUtterance = function (text) {
+      this.text = text;
+    };
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        getVoices: () => voices,
+        get speaking() { return window.__accessibilitySpeech.speaking; },
+        get paused() { return window.__accessibilitySpeech.paused; },
+        speak(utterance) {
+          window.__accessibilitySpeech.speaking = true;
+          window.__accessibilitySpeech.events.push({
+            text: utterance.text,
+            lang: utterance.lang,
+            voiceURI: utterance.voice && utterance.voice.voiceURI,
+            rate: utterance.rate
+          });
+        },
+        cancel() {
+          window.__accessibilitySpeech.cancelled += 1;
+          window.__accessibilitySpeech.speaking = false;
+          window.__accessibilitySpeech.paused = false;
+        },
+        pause() {
+          window.__accessibilitySpeech.paused = true;
+        },
+        resume() {
+          window.__accessibilitySpeech.paused = false;
+          window.__accessibilitySpeech.speaking = true;
+        }
+      }
+    });
+  });
+
+  await page.goto("/");
+  await page.locator("[data-accessibility-trigger]").click();
+  await page.locator("#accessibilityTabVoice").click();
+  await expect(page.locator("#accessibilityVoice option")).toHaveCount(3);
+  await page.locator("#accessibilityVoice").selectOption("test-es-co");
+  await page.locator("#accessibilitySpeechRate").evaluate(input => {
+    input.value = "1.2";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+
+  await page.locator("#accessibilityReadAloud").click();
+  await expect(page.locator("#accessibilityControlsStatus")).toContainText("Leyendo");
+  expect(await page.evaluate(() => window.__accessibilitySpeech.events[0])).toMatchObject({
+    lang: "es-CO",
+    voiceURI: "test-es-co",
+    rate: 1.2
+  });
+  expect(await page.evaluate(() => window.__accessibilitySpeech.events[0].text.length)).toBeGreaterThan(0);
+
+  const pauseButton = page.locator("#accessibilityPauseReading");
+  await pauseButton.click();
+  await expect(pauseButton).toHaveAttribute("aria-pressed", "true");
+  await expect(pauseButton).toHaveText("Reanudar");
+  await pauseButton.click();
+  await expect(pauseButton).toHaveAttribute("aria-pressed", "false");
+  await expect(pauseButton).toHaveText("Pausar");
+
+  await page.locator("#accessibilityStopReading").click();
+  await expect(page.locator("#accessibilityControlsStatus")).toContainText("Lectura detenida");
+  expect(await page.evaluate(() => window.__accessibilitySpeech.cancelled)).toBeGreaterThan(0);
+
+  await page.reload();
+  await page.locator("[data-accessibility-trigger]").click();
+  await page.locator("#accessibilityTabVoice").click();
+  await expect(page.locator("#accessibilityVoice")).toHaveValue("test-es-co");
+  await expect(page.locator("#accessibilitySpeechRate")).toHaveValue("1.2");
+});

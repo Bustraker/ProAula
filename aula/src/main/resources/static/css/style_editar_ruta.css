@@ -638,3 +638,14 @@ body.route-editor-page::before {
 @media (prefers-reduced-motion: reduce) {
     .editor-route-vehicle { display: none; }
 }
+
+.route-context-nav {
+    margin: 14px 0 -8px;
+}
+
+.route-editor-warning--success {
+    margin-bottom: 16px;
+    border-color: #bbf7d0;
+    background: #eefaf4;
+    color: #14532d;
+}

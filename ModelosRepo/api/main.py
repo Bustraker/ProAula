@@ -1,7 +1,9 @@
 """API HTTP interna para los modelos y recomendaciones de ProAula."""
 
 import hmac
+import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, status
@@ -78,10 +80,24 @@ class DestinationSuggestionRequest(ApiModel):
         return self
 
 
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Pre-warm predictive model artifacts to prevent first-request cold-start timeouts."""
+    try:
+        get_delay_risk_model()
+    except Exception:
+        logger.warning("Delay-risk model warmup failed on startup; will retry lazily.", exc_info=True)
+    yield
+
+
 app = FastAPI(
     title="ProAula Predictive Models",
     description="Clasificación de riesgo y recomendaciones de movilidad.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 

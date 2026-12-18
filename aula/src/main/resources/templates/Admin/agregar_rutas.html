@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
     <meta name="description" content="Administra las rutas y recorridos de Bustraker.">
     <title>Gestión de rutas · Bustraker Admin</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261005-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="legacy-admin legacy-admin-routes" data-accessibility-scope="admin">
 <div class="legacy-shell">
@@ -26,6 +26,11 @@
             <div class="legacy-breadcrumb"><a th:href="@{/index_2}">Administración</a><i class="fas fa-chevron-right" aria-hidden="true"></i><strong>Rutas</strong></div>
             <a class="legacy-back" th:href="@{/index_2}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Volver al panel</a>
         </header>
+        <nav class="legacy-context-nav" aria-label="Gestión de red de rutas">
+            <a class="is-active" aria-current="page" th:href="@{/rutas/admin}"><i class="fas fa-list-ul" aria-hidden="true"></i> Gestión de rutas</a>
+            <a th:href="@{/editar-ruta}"><i class="fas fa-pen-ruler" aria-hidden="true"></i> Editor de recorridos</a>
+            <a th:href="@{/admin/coordenadas-paradas}"><i class="fas fa-location-crosshairs" aria-hidden="true"></i> Coordenadas de paradas</a>
+        </nav>
 
         <div class="legacy-content">
             <section class="legacy-hero" aria-labelledby="routesTitle">
@@ -60,7 +65,10 @@
                     <p class="legacy-card-intro">Completa la información para incorporar un recorrido al sistema.</p>
                     <form th:action="@{/rutas}" method="post" th:object="${newRuta}" class="legacy-form">
                         <p th:if="${errorBarrios}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Usa al menos dos barrios distintos con nombres del catálogo catastral oficial.</p>
-                        <p th:if="${errorRelaciones}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> No se puede eliminar la ruta porque tiene datos asociados.</p>
+                        <p th:if="${errorRelaciones}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> <span th:text="${errorMessage ?: 'No se puede eliminar la ruta porque tiene datos asociados.'}">No se puede eliminar la ruta porque tiene datos asociados.</span></p>
+                        <p th:if="${errorDatos}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Revisa el nombre y los campos de la ruta antes de guardarla.</p>
+                        <p th:if="${errorDuplicado}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Ya existe una ruta registrada con ese código o restricción única.</p>
+                        <p th:if="${errorInexistente}" class="legacy-alert" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> <span th:text="${errorMessage ?: 'La ruta solicitada no existe.'}">La ruta solicitada no existe.</span></p>
                         <label for="nombre">Nombre de la ruta</label>
                         <input type="text" id="nombre" th:field="*{nombre}" placeholder="Ej. Avenida Express" autocomplete="off" required>
                         <span th:if="${#fields.hasErrors('nombre')}" th:errors="*{nombre}" class="legacy-field-error"></span>
@@ -126,7 +134,7 @@
                                 <a class="legacy-button legacy-button--secondary" th:href="@{/editar-ruta/{id}(id=${ruta.id})}"><i class="fas fa-pen" aria-hidden="true"></i> Editar recorrido</a>
                                 <form th:action="@{/eliminar-ruta/{id}(id=${ruta.id})}" method="post">
                                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                                    <button class="legacy-button legacy-button--danger" type="submit" onclick="return confirm('¿Eliminar esta ruta definitivamente?')"><i class="fas fa-trash-can" aria-hidden="true"></i><span class="visually-hidden">Eliminar ruta </span></button>
+                                    <button class="legacy-button legacy-button--danger" type="submit" data-confirm="¿Eliminar esta ruta definitivamente?"><i class="fas fa-trash-can" aria-hidden="true"></i><span class="visually-hidden">Eliminar ruta </span></button>
                                 </form>
                             </div>
                         </article>
@@ -138,6 +146,7 @@
         </div>
     </main>
 </div>
+    <script th:src="@{/js/common.js}" defer></script>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

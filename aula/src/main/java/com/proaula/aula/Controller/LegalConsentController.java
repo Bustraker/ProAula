@@ -126,6 +126,9 @@ public class LegalConsentController {
     public String revokeConsent(Authentication authentication,
                                 HttpServletRequest request,
                                 HttpServletResponse response) {
+        if (authentication != null && authentication.getName() != null) {
+            usuarioService.revokeTokens(authentication.getName());
+        }
         boolean revoked = legalConsentService.revokeCurrentConsent(authentication.getName());
         new SecurityContextLogoutHandler().logout(request, response, authentication);
 

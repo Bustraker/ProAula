@@ -20,6 +20,41 @@ public class AccessibilityResourceFilter extends OncePerRequestFilter {
             "<link rel=\"stylesheet\" href=\"/css/accessibility.css\">";
     private static final String SCRIPT_TAG =
             "<script src=\"/js/accessibility.js\" defer></script>";
+    private static final String[] BYPASSED_PREFIXES = {
+            "/api/", "/css/", "/js/", "/images/", "/data/", "/webjars/", "/actuator/",
+            "/carto-tiles/", "/favicon.ico", "/robots.txt", "/sitemap.xml",
+            "/firebase-messaging-sw.js", "/firebase-config.js"
+    };
+    private static final String[] BYPASSED_EXTENSIONS = {
+            ".css", ".js", ".map", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp",
+            ".ico", ".woff", ".woff2", ".ttf", ".eot", ".json", ".geojson", ".txt", ".xml"
+    };
+
+    /**
+     * Avoids buffering binary assets, scripts, stylesheets, GeoJSON, and JSON APIs
+     * inside ContentCachingResponseWrapper when only HTML views need injection.
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String rawPath = request.getRequestURI();
+        if (rawPath == null || rawPath.isBlank()) {
+            return false;
+        }
+        int matrixIdx = rawPath.indexOf(';');
+        String path = (matrixIdx >= 0 ? rawPath.substring(0, matrixIdx) : rawPath)
+                .toLowerCase(java.util.Locale.ROOT);
+        for (String prefix : BYPASSED_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                return true;
+            }
+        }
+        for (String ext : BYPASSED_EXTENSIONS) {
+            if (path.endsWith(ext)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,

@@ -39,7 +39,7 @@
     text-decoration: none;
 }
 
-.user-site-header__brand img[src*="/images/bustraker-logo-full.png"] {
+.user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
     display: block;
     width: auto !important;
     height: auto !important;
@@ -115,7 +115,23 @@
     overflow: visible;
 }
 
-.user-site-header__links > a {
+.user-site-header__primary {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 38px;
+    min-width: 0;
+    align-items: center;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+}
+
+.user-site-header__primary::-webkit-scrollbar {
+    display: none;
+}
+
+.user-site-header__primary > a {
     position: relative;
     display: inline-flex;
     min-height: 38px;
@@ -135,20 +151,20 @@
     transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
-.user-site-header__links > a i {
+.user-site-header__primary > a i {
     color: #82c5f3;
     font-size: .82rem;
 }
 
-.user-site-header__links > a:hover,
-.user-site-header__links > a:focus-visible,
-.user-site-header__links > a.is-active {
+.user-site-header__primary > a:hover,
+.user-site-header__primary > a:focus-visible,
+.user-site-header__primary > a.is-active {
     color: #f5faff;
     border-color: rgba(129, 188, 231, .22);
     background: rgba(54, 126, 182, .23);
 }
 
-.user-site-header__links > a.is-active::after {
+.user-site-header__primary > a.is-active::after {
     position: absolute;
     right: 12px;
     bottom: -7px;
@@ -283,9 +299,6 @@ body.user-travel-page {
 }
 
 body.user-travel-page .options-panel {
-    top: 12px;
-    max-height: calc(100vh - 24px);
-    max-height: calc(100dvh - 24px);
     background: linear-gradient(155deg, rgba(9, 29, 51, .98), rgba(8, 20, 36, .97));
 }
 
@@ -392,7 +405,7 @@ body.bus-directory-page--authenticated {
         gap: 10px;
     }
 
-    .user-site-header__brand img[src*="/images/bustraker-logo-full.png"] {
+    .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
         max-width: min(168px, 44vw) !important;
         max-height: 58px !important;
     }
@@ -416,7 +429,11 @@ body.bus-directory-page--authenticated {
         min-height: 46px;
     }
 
-    .user-site-header__links > a {
+    .user-site-header__primary {
+        min-height: 46px;
+    }
+
+    .user-site-header__primary > a {
         min-height: 35px;
         gap: 6px;
         padding: 0 10px;
@@ -436,12 +453,6 @@ body.bus-directory-page--authenticated {
         right: 12px;
     }
 
-    body.user-travel-page .options-panel {
-        top: 8px;
-        max-height: calc(100vh - 16px);
-        max-height: calc(100dvh - 16px);
-    }
-
     .user-tariffs-page main {
         grid-template-columns: 1fr;
         padding: 24px 0;
@@ -449,7 +460,7 @@ body.bus-directory-page--authenticated {
 }
 
 @media (max-width: 480px) {
-    .user-site-header__links > a > span {
+    .user-site-header__primary > a > span {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -467,7 +478,7 @@ body.bus-directory-page--authenticated {
         width: calc(100% - 16px);
     }
 
-    .user-site-header__brand img[src*="/images/bustraker-logo-full.png"] {
+    .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
         max-width: 140px !important;
     }
 }
@@ -478,5 +489,212 @@ body.bus-directory-page--authenticated {
     .user-site-header *::after {
         scroll-behavior: auto !important;
         transition-duration: .01ms !important;
+    }
+}
+
+body:not(.user-travel-page) .user-site-header {
+    background:
+        radial-gradient(ellipse at 12% 0%, rgba(52,126,187,.2), transparent 38rem),
+        linear-gradient(110deg, rgba(5,21,38,.96), rgba(8,39,67,.94));
+    border-color: rgba(140,200,255,.22);
+    box-shadow: 0 12px 32px rgba(0,13,27,.28), inset 0 1px 0 rgba(255,255,255,.06);
+}
+
+body:not(.user-travel-page) .user-site-header__inner {
+    display: flex;
+    width: min(100% - 40px, 1360px);
+    align-items: center;
+    gap: clamp(.5rem, 1.2vw, 1.2rem);
+    padding: .55rem 0;
+}
+
+body:not(.user-travel-page) .user-site-header__top {
+    display: contents;
+}
+
+body:not(.user-travel-page) .user-site-header__brand {
+    order: 0;
+}
+
+body:not(.user-travel-page) .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
+    max-width: min(190px, 22vw) !important;
+    max-height: 54px !important;
+}
+
+body:not(.user-travel-page) .user-site-header__nav {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 3px;
+    border: 1px solid rgba(140,200,255,.16);
+    border-radius: 15px;
+    background: rgba(2,10,31,.22);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.045);
+}
+
+body:not(.user-travel-page) .user-site-header__links {
+    min-height: 44px;
+    gap: .25rem;
+    overflow: visible;
+}
+
+body:not(.user-travel-page) .user-site-header__primary {
+    min-height: 44px;
+    gap: .25rem;
+    padding: 2px;
+}
+
+body:not(.user-travel-page) .user-site-header__primary > a,
+body:not(.user-travel-page) .user-site-header__more summary {
+    min-height: 38px;
+    padding-right: 14px;
+    padding-left: 14px;
+    color: #b8cce0;
+    border-radius: 11px;
+    font-size: .82rem;
+    transition: color 180ms ease, background 180ms ease, border-color 180ms ease,
+        box-shadow 180ms ease, transform 180ms ease;
+}
+
+body:not(.user-travel-page) .user-site-header__primary > a i,
+body:not(.user-travel-page) .user-site-header__more summary i,
+body:not(.user-travel-page) .user-site-header__tool i {
+    color: #72c6ff;
+    font-size: .9rem;
+}
+
+body:not(.user-travel-page) .user-site-header__primary > a:hover,
+body:not(.user-travel-page) .user-site-header__primary > a:focus-visible,
+body:not(.user-travel-page) .user-site-header__primary > a.is-active,
+body:not(.user-travel-page) .user-site-header__more[open] summary,
+body:not(.user-travel-page) .user-site-header__more summary:hover,
+body:not(.user-travel-page) .user-site-header__more summary:focus-visible,
+body:not(.user-travel-page) .user-site-header__more.is-active summary {
+    color: #f4faff;
+    border-color: rgba(116,194,248,.34);
+    background: rgba(40,105,163,.25);
+}
+
+body:not(.user-travel-page) .user-site-header__primary > a:hover,
+body:not(.user-travel-page) .user-site-header__more summary:hover {
+    transform: translateY(-1px);
+}
+
+body:not(.user-travel-page) .user-site-header__primary > a.is-active::after {
+    right: 15px;
+    bottom: 1px;
+    left: 15px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #55baff, transparent);
+    box-shadow: 0 0 9px rgba(45,168,255,.62);
+}
+
+body:not(.user-travel-page) .user-site-header__tools {
+    order: 2;
+    margin-left: auto;
+    gap: .55rem;
+}
+
+body:not(.user-travel-page) .user-site-header__tool {
+    min-height: 42px;
+    color: #eaf4ff;
+    border-color: rgba(140,200,255,.24);
+    border-radius: 12px;
+    background: linear-gradient(180deg,rgba(255,255,255,.07),transparent), rgba(60,140,255,.12);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+}
+
+body:not(.user-travel-page) .user-site-header__tool--logout,
+body:not(.user-travel-page) .user-site-header__tool--login {
+    background: linear-gradient(180deg,rgba(255,255,255,.045),transparent), rgba(60,140,255,.12);
+}
+
+body:not(.user-travel-page) .user-site-header__tool:hover,
+body:not(.user-travel-page) .user-site-header__tool:focus-visible {
+    border-color: rgba(116,194,248,.48);
+    background: rgba(42,111,164,.4);
+    box-shadow: 0 6px 18px rgba(0,13,27,.16);
+}
+
+body:not(.user-travel-page) .user-site-header__more-menu {
+    border-color: rgba(140,200,255,.24);
+    background: #0a2743;
+    box-shadow: 0 16px 36px rgba(0,13,27,.38);
+}
+
+@media (max-width: 980px) {
+    body:not(.user-travel-page) .user-site-header__inner {
+        flex-wrap: wrap;
+        gap: .25rem .75rem;
+    }
+
+    body:not(.user-travel-page) .user-site-header__nav {
+        order: 3;
+        flex: 0 0 100%;
+    }
+
+    body:not(.user-travel-page) .user-site-header__tools {
+        margin-left: auto;
+    }
+}
+
+@media (min-width: 981px) and (max-width: 1120px) {
+    body:not(.user-travel-page) .user-site-header__inner {
+        gap: .45rem;
+    }
+
+    body:not(.user-travel-page) .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
+        max-height: 48px !important;
+    }
+
+    body:not(.user-travel-page) .user-site-header__primary {
+        gap: .12rem;
+    }
+
+    body:not(.user-travel-page) .user-site-header__primary > a,
+    body:not(.user-travel-page) .user-site-header__more summary {
+        gap: 6px;
+        padding-right: 7px;
+        padding-left: 7px;
+        font-size: .76rem;
+    }
+
+    body:not(.user-travel-page) .user-site-header__tools {
+        gap: .35rem;
+    }
+
+    body:not(.user-travel-page) .user-site-header__tool {
+        padding-right: 9px;
+        padding-left: 9px;
+        font-size: .74rem;
+    }
+}
+
+@media (max-width: 720px) {
+    body:not(.user-travel-page) .user-site-header__inner {
+        width: min(100% - 24px, 1360px);
+    }
+
+    body:not(.user-travel-page) .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
+        max-width: min(168px, 44vw) !important;
+        max-height: 58px !important;
+    }
+
+    body:not(.user-travel-page) .user-site-header__primary > a,
+    body:not(.user-travel-page) .user-site-header__more summary {
+        min-height: 35px;
+        padding-right: 10px;
+        padding-left: 10px;
+        font-size: .74rem;
+    }
+}
+
+@media (max-width: 380px) {
+    body:not(.user-travel-page) .user-site-header__inner {
+        width: calc(100% - 16px);
+    }
+
+    body:not(.user-travel-page) .user-site-header__brand img[src*="/images/bustraker-logo-definitivo.png"] {
+        max-width: 140px !important;
     }
 }

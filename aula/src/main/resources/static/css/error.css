@@ -43,13 +43,6 @@
     gap: 1rem;
 }
 
-.error-page .logo .brand {
-    color: #f0f0f1;
-    font-family: 'Space Grotesk', sans-serif;
-    font-size: 1.1rem;
-    font-weight: 600;
-}
-
 .error-page .logo img {
     width: 38px;
     height: 38px;
@@ -727,10 +720,6 @@
 
     .error-page .header-inner {
         gap: 0.5rem;
-    }
-
-    .error-page .logo .brand {
-        font-size: 0.98rem;
     }
 
     .error-page .logo img {

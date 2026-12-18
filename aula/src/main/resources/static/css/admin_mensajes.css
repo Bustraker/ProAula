@@ -259,7 +259,7 @@
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    color: #52766d;
+    color: #9e2838;
     font-size: 0.64rem;
     font-weight: 700;
     letter-spacing: 0.13em;
@@ -268,7 +268,7 @@
 .messages-eyebrow > span {
     width: 8px;
     height: 8px;
-    background: #548879;
+    background: #b52b3a;
     border-radius: 2px;
     transform: rotate(45deg);
 }
@@ -606,7 +606,17 @@
 }
 
 .messages-alert i {
-    color: #43816e;
+    color: #16795f;
+}
+
+.messages-alert--error {
+    color: #8d2635;
+    background: #fff2f4;
+    border-color: #f0cfd4;
+}
+
+.messages-alert--error i {
+    color: #a52a3a;
 }
 
 .messages-inbox {
@@ -1370,7 +1380,7 @@
 }
 
 .messages-inbox__eyebrow {
-    color: #927763;
+    color: #a52a3a;
     letter-spacing: 0.15em;
 }
 
@@ -1382,7 +1392,7 @@
 
 .messages-inbox__heading p {
     margin-top: 3px;
-    color: #887b78;
+    color: #6d5e63;
     font-size: 0.74rem;
 }
 
@@ -1390,15 +1400,15 @@
     min-height: 45px;
     gap: 9px;
     padding: 0 14px;
-    color: #6e7e72;
-    background: #f4f7f2;
-    border-color: #e5ebe1;
+    color: #6d5e63;
+    background: #fff2f4;
+    border-color: #f0cfd4;
     border-radius: 11px;
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.85);
 }
 
 .messages-count strong {
-    color: #385f53;
+    color: #8e1f2f;
     font-family: 'Space Grotesk', sans-serif;
     font-size: 1rem;
 }
@@ -1414,25 +1424,25 @@
     padding: 19px 21px 15px;
     overflow: hidden;
     background:
-        linear-gradient(110deg, rgba(247, 249, 245, 0.68), transparent 34%),
+        linear-gradient(110deg, rgba(255, 242, 244, 0.56), transparent 34%),
         #fff;
-    border-color: #ece8e3;
+    border-color: #eadce0;
     border-radius: 13px;
-    box-shadow: 0 5px 16px rgba(49, 44, 38, 0.035), inset 0 1px rgba(255, 255, 255, 0.9);
+    box-shadow: 0 5px 16px rgba(49, 25, 31, 0.045), inset 0 1px rgba(255, 255, 255, 0.9);
 }
 
 .message-card::before {
     position: absolute;
     inset: 0 auto 0 0;
     width: 3px;
-    background: linear-gradient(180deg, #6d9b82, #b88b62);
+    background: linear-gradient(180deg, #a52a3a, #334155);
     content: '';
-    opacity: 0.72;
+    opacity: 0.82;
 }
 
 .message-card:hover {
-    border-color: #d8e3d9;
-    box-shadow: 0 12px 27px rgba(49, 74, 59, 0.08), inset 0 1px rgba(255, 255, 255, 0.9);
+    border-color: #dfb9c0;
+    box-shadow: 0 12px 27px rgba(89, 28, 39, 0.09), inset 0 1px rgba(255, 255, 255, 0.9);
     transform: translateY(-2px);
 }
 
@@ -1440,39 +1450,39 @@
     width: 42px;
     height: 42px;
     flex-basis: 42px;
-    color: #f7f7f0;
-    background: linear-gradient(145deg, #638d79, #365f51);
-    border: 1px solid rgba(53, 94, 78, 0.12);
+    color: #fff6f7;
+    background: linear-gradient(145deg, #c43648, #8e1f2f);
+    border: 1px solid rgba(116, 27, 41, 0.18);
     border-radius: 13px;
-    box-shadow: 0 5px 12px rgba(48, 91, 72, 0.16), inset 0 1px rgba(255, 255, 255, 0.22);
+    box-shadow: 0 5px 12px rgba(142, 31, 47, 0.2), inset 0 1px rgba(255, 255, 255, 0.22);
 }
 
 .message-card__connector {
-    background: linear-gradient(180deg, #cbdacf, #e5e9e1 70%, transparent);
+    background: linear-gradient(180deg, #e4c2c7, #f2e8ea 70%, transparent);
 }
 
 .message-card__eyebrow {
-    color: #a28f83;
+    color: #8f7e82;
     font-size: 0.56rem;
     letter-spacing: 0.13em;
 }
 
 .message-card__eyebrow span {
-    color: #98724f;
+    color: #a52a3a;
 }
 
 .message-card__sender h3 {
     margin-top: 4px;
-    color: #302a29;
+    color: #23191d;
     font-size: 1.04rem;
     letter-spacing: -0.025em;
 }
 
 .message-card__status {
     padding: 5px 9px;
-    color: #5a7666;
-    background: #f1f6f0;
-    border-color: #e3ebe0;
+    color: #14634d;
+    background: #e9f7f2;
+    border-color: #bfe8d9;
 }
 
 .message-card__contacts {
@@ -1484,35 +1494,35 @@
     min-height: 29px;
     gap: 7px;
     padding: 0 9px;
-    color: #716762 !important;
-    background: #f8f7f3;
-    border: 1px solid #efede7;
+    color: #334155 !important;
+    background: #f8fafc;
+    border: 1px solid #dde5ee;
     border-radius: 7px;
     font-size: 0.65rem;
 }
 
 .message-card__contact:hover {
-    color: #3d6d5c !important;
-    background: #f2f7f1;
-    border-color: #dce8dc;
+    color: #8e1f2f !important;
+    background: #fff2f4;
+    border-color: #f0cfd4;
 }
 
 .message-card__contact i {
-    color: #789382;
+    color: #64748b;
 }
 
 .message-card__message {
     gap: 10px;
     margin-top: 14px;
     padding: 13px 14px;
-    color: #5e5550;
-    background: linear-gradient(120deg, #f8f8f4, #fbfaf7);
-    border-left: 2px solid #98b09e;
+    color: #3b2d31;
+    background: linear-gradient(120deg, #fcf8f9, #ffffff);
+    border-left: 3px solid #a52a3a;
     border-radius: 0 9px 9px 0;
 }
 
 .message-card__message > i {
-    color: #b59a79;
+    color: #c27b18;
 }
 
 .message-card__message p {
@@ -1524,7 +1534,7 @@
     gap: 10px;
     margin-top: 12px;
     padding-top: 11px;
-    border-color: #efebe7;
+    border-color: #efe4e7;
 }
 
 .message-card__footer > span {
@@ -1549,38 +1559,41 @@
 
 .message-card__reply {
     color: #fff !important;
-    background: #426f5e;
-    border: 1px solid #426f5e;
-    box-shadow: 0 3px 8px rgba(55, 98, 78, 0.13);
+    background: linear-gradient(135deg, #c43648, #8e1f2f);
+    border: 1px solid #a52a3a;
+    box-shadow: 0 3px 8px rgba(142, 31, 47, 0.2);
 }
 
 .message-card__reply:hover {
-    background: #315e4e;
-    border-color: #315e4e;
+    background: linear-gradient(135deg, #d14053, #741b29);
+    border-color: #741b29;
     transform: translateY(-1px);
 }
 
 .message-card__delete {
-    color: #986368;
-    border-color: #eee4e2;
+    color: #9e2a39;
+    border-color: #f0d3d8;
 }
 
 .message-card__delete:hover {
-    color: #8e303b;
-    background: #fff3f2;
-    border-color: #ebd2d0;
+    color: #741b29;
+    background: #fff2f4;
+    border-color: #e6b2bb;
 }
 
 .messages-empty {
     min-height: 310px;
-    border-color: #dfe6dc;
+    border-color: #eadce0;
     background:
-        radial-gradient(ellipse at 50% 43%, rgba(104, 151, 127, 0.09), transparent 39%),
-        linear-gradient(145deg, #fdfdfb, #f8f8f3);
+        radial-gradient(ellipse at 50% 43%, rgba(165, 42, 58, 0.065), transparent 39%),
+        linear-gradient(145deg, #ffffff, #fcf7f8);
 }
 
 .messages-empty__icon {
-    box-shadow: 0 8px 20px rgba(59, 111, 88, 0.1), inset 0 1px #fff;
+    color: #a52a3a;
+    background: #fff2f4;
+    border-color: #f0d3d8;
+    box-shadow: 0 8px 20px rgba(142, 31, 47, 0.1), inset 0 1px #fff;
 }
 
 .messages-empty h3 {

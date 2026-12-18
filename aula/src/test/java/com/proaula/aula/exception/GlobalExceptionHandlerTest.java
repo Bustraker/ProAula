@@ -76,4 +76,30 @@ class GlobalExceptionHandlerTest {
         assertThat(((Map<?, ?>) response.getBody()).get("message"))
             .isEqualTo("El servicio de modelos no está disponible.");
     }
+
+    @Test
+    void browserResponseStatusExceptionsRenderMatchingStatusErrorViews() {
+        Environment environment = mock(Environment.class);
+        when(environment.getActiveProfiles()).thenReturn(new String[0]);
+        GlobalExceptionHandler handler = new GlobalExceptionHandler(environment);
+
+        assertBrowserViewForStatus(handler, HttpStatus.BAD_REQUEST, "error/400");
+        assertBrowserViewForStatus(handler, HttpStatus.UNAUTHORIZED, "error/401");
+        assertBrowserViewForStatus(handler, HttpStatus.FORBIDDEN, "error/403");
+        assertBrowserViewForStatus(handler, HttpStatus.NOT_FOUND, "error/404");
+        assertBrowserViewForStatus(handler, HttpStatus.CONFLICT, "error/409");
+        assertBrowserViewForStatus(handler, HttpStatus.SERVICE_UNAVAILABLE, "error/500");
+    }
+
+    private void assertBrowserViewForStatus(GlobalExceptionHandler handler, HttpStatus status, String expectedView) {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/rutas");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        ExtendedModelMap model = new ExtendedModelMap();
+
+        Object result = handler.handleResponseStatusException(
+            new ResponseStatusException(status, "Detalle"), model, request, response);
+
+        assertThat(result).isEqualTo(expectedView);
+        assertThat(response.getStatus()).isEqualTo(status.value());
+    }
 }

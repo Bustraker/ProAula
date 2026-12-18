@@ -223,17 +223,55 @@
 .arrival-card__share { width: auto; margin: 0; white-space: normal; }
 .arrival-card__share[aria-pressed="true"] { border-color: rgba(248, 113, 113, 0.5); }
 .arrival-bus-marker { border: 0; background: transparent; }
+.arrival-bus-marker__wrap {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+}
+.arrival-bus-marker__radar {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    animation: bp-live-radar 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    pointer-events: none;
+}
 .arrival-bus-marker__glyph {
+    position: relative;
+    z-index: 2;
     display: grid;
     width: 38px;
     height: 38px;
     place-items: center;
-    border: 2px solid #ecf5f3;
+    border: 2px solid #e0f7fa;
     border-radius: 50%;
-    background: #0f766e;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    background: linear-gradient(145deg, #0284c7 0%, #0f766e 100%);
+    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     color: #fff;
-    font-size: 1.05rem;
+    font-size: 1rem;
+}
+.arrival-bus-marker__glyph svg {
+    width: 20px;
+    height: 20px;
+    display: block;
+}
+.arrival-bus-marker__live-dot {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    z-index: 3;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #062126;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+}
+@keyframes bp-live-radar {
+    0% { transform: scale(0.85); opacity: 0.9; }
+    100% { transform: scale(1.75); opacity: 0; }
 }
 
 @media (max-width: 480px) {
@@ -292,30 +330,150 @@
     z-index: 1400;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 10px 16px;
-    border: 1px solid rgba(95, 174, 166, 0.3);
-    border-radius: 999px;
+    gap: 13px;
+    max-width: min(31rem, calc(100vw - 2rem));
+    padding: 12px 16px;
+    border: 1px solid rgba(55, 200, 186, 0.34);
+    border-radius: 15px;
     color: #ecf5f3;
-    background: rgba(9, 25, 29, 0.96);
-    box-shadow: 0 10px 28px rgba(0, 8, 10, 0.45);
-    font: 600 0.84rem/1 Inter, system-ui, sans-serif;
+    background: linear-gradient(130deg, rgba(8, 28, 35, 0.96), rgba(14, 46, 53, 0.95));
+    box-shadow: 0 14px 32px rgba(0, 8, 10, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    font: 600 0.84rem/1.25 Inter, system-ui, sans-serif;
     transform: translateX(-50%);
+    pointer-events: none;
 }
 
 .mu-cargando[hidden] { display: none; }
 
 .mu-spinner {
-    width: 16px;
-    height: 16px;
-    border: 1.5px solid rgba(55, 200, 186, 0.19);
-    border-top-color: #37c8ba;
-    border-radius: 50%;
-    box-shadow: 0 0 8px rgba(55, 200, 186, 0.12);
-    animation: mu-giro 1.05s linear infinite;
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 1px solid rgba(55, 200, 186, 0.3);
+    border-radius: 12px;
+    background: radial-gradient(circle at 30% 25%, rgba(55, 200, 186, 0.2), rgba(12, 41, 48, 0.88));
+    color: #ecf5f3;
 }
 
-@keyframes mu-giro { to { transform: rotate(360deg); } }
+.mu-spinner__ring {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2.5px solid transparent;
+    border-top-color: #37c8ba;
+    border-right-color: #60a5fa;
+    will-change: transform;
+    animation: mu-spin 0.95s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+
+.mu-spinner__ring::after {
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    border-bottom-color: #f4c542;
+    border-left-color: rgba(244, 197, 66, 0.35);
+    content: "";
+    animation: mu-spin-reverse 1.45s linear infinite;
+}
+
+.mu-spinner__icon {
+    position: relative;
+    z-index: 1;
+    width: 15px;
+    height: 15px;
+    color: #ecf5f3;
+}
+
+.mu-cargando__texto {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.mu-cargando__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+}
+
+.mu-cargando__etiqueta {
+    display: block;
+    font-weight: 700;
+    color: #f2fbf9;
+}
+
+.mu-cargando__estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(55, 200, 186, 0.34);
+    background: rgba(55, 200, 186, 0.14);
+    color: #9ff7ec;
+    font-size: 0.69rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.mu-cargando--lento .mu-cargando__estado {
+    border-color: rgba(244, 197, 66, 0.42);
+    background: rgba(244, 197, 66, 0.16);
+    color: #fde68a;
+}
+
+.mu-cargando__barra {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mu-cargando__barra::after {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 42%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #60a5fa, #37c8ba, #f4c542);
+    content: "";
+    will-change: transform;
+    animation: mu-barra-flujo 1.45s cubic-bezier(0.38, 0.04, 0.25, 1) infinite;
+}
+
+.mu-cargando__consejo {
+    display: block;
+    max-width: 26rem;
+    color: #b4d8d4;
+    font-size: 0.74rem;
+    font-weight: 450;
+    line-height: 1.38;
+    opacity: 0.94;
+}
+
+@keyframes mu-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes mu-spin-reverse {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+}
+
+@keyframes mu-barra-flujo {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(285%); }
+}
+
 @keyframes mu-entrada {
     0% { opacity: 0; filter: blur(4px); transform: translateY(10px) scale(0.985); }
     100% { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
@@ -328,7 +486,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mu-aviso, .mu-spinner { animation-duration: 0.01ms !important; }
+    .mu-aviso, .mu-spinner__ring, .mu-spinner__ring::after, .mu-cargando__barra::after {
+        animation: none !important;
+    }
+    .mu-cargando__barra::after {
+        width: 100%;
+        opacity: 0.55;
+    }
+    .mu-cargando__consejo { transition: none; }
 }
 
 /* ---------- Paradas numeradas ---------- */
@@ -358,42 +523,50 @@
 
 /* ---------- Leyenda del mapa ---------- */
 .mu-leyenda {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    max-width: 260px;
-    padding: 7px 11px;
-    border: 1px solid rgba(113, 168, 164, 0.24);
-    border-radius: 8px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, auto));
+    gap: 6px 12px;
+    max-width: 290px;
+    padding: 9px 12px;
+    border: 1px solid rgba(113, 186, 204, 0.28);
+    border-radius: 12px;
     color: #ecf5f3;
-    background: rgba(7, 20, 24, 0.9);
-    font: 600 0.72rem/1.4 Inter, system-ui, sans-serif;
+    background: rgba(7, 20, 26, 0.92);
+    font: 600 0.7rem/1.35 Inter, system-ui, sans-serif;
 }
 
-.mu-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+.mu-leyenda span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 
 .mu-leyenda i {
     display: inline-grid;
-    width: 16px;
-    height: 16px;
+    width: 17px;
+    height: 17px;
+    flex: none;
     place-items: center;
     border: 1.5px solid #fff;
     border-radius: 50%;
     color: #fff;
     font: 800 9px/1 Inter, system-ui, sans-serif;
+    font-style: normal;
 }
 
-.mu-leyenda__a { background: #16a34a; }
-.mu-leyenda__b { background: #dc2626; }
-.mu-leyenda__n { background: #0e7490; }
-.mu-leyenda__t { background: #b45309; }
-.mu-leyenda__u { background: #1877f2; }
+.mu-leyenda__a { background: linear-gradient(145deg, #22c55e, #15803d); }
+.mu-leyenda__b { background: linear-gradient(145deg, #ef4444, #b91c1c); }
+.mu-leyenda__n { background: linear-gradient(145deg, #0ea5e9, #0369a1); }
+.mu-leyenda__t { background: linear-gradient(145deg, #f59e0b, #b45309); border-color: #fde68a !important; }
+.mu-leyenda__u { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+.mu-leyenda__bus { background: linear-gradient(145deg, #06b6d4, #0f766e); font-size: 8px !important; }
 .mu-leyenda .mu-leyenda__caminar {
-    width: 20px;
+    width: 18px;
     height: 0;
     border: 0;
-    border-top: 3px dashed #f59e0b;
+    border-top: 3px dashed #ffd166;
     border-radius: 0;
+}
+.mu-leyenda .mu-leyenda__dir {
+    border: 1px solid rgba(103, 232, 249, 0.55);
+    background: rgba(14, 116, 144, 0.55);
+    color: #67e8f9;
 }
 
 @media (max-width: 700px) {
@@ -401,7 +574,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .mu-parada { transition: none; }
+    .mu-parada,
+    .arrival-bus-marker__radar { transition: none; animation: none !important; }
 }
 
 /* Selector visual de mapas y controles accesibles */
@@ -613,7 +787,7 @@
    BUSTRAKER PRO · MARCADORES MODERNOS, POPUPS Y SISTEMA SONORO / ACCESIBLE
    ========================================================================== */
 
-/* ---------- Pines de Origen (A) y Destino (B) 3D con Radar de Pulso ---------- */
+/* ---------- Pines de Origen (A) y Destino (B) 3D con Calcomanía & Radar ---------- */
 .bp-pin-contenedor {
     background: transparent !important;
     border: none !important;
@@ -621,18 +795,18 @@
 
 .bp-pin-wrapper {
     position: relative;
-    width: 42px;
-    height: 54px;
+    width: 46px;
+    height: 58px;
     display: flex;
     flex-direction: column;
     align-items: center;
     cursor: pointer;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.52));
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .bp-pin-wrapper:hover {
-    transform: scale(1.12) translateY(-4px);
+    transform: scale(1.13) translateY(-4px);
 }
 
 .bp-pin {
@@ -641,12 +815,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50% 50% 50% 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50% 50% 50% 4px;
     transform: rotate(-45deg);
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    border: 2.5px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42), inset 0 2px 4px rgba(255, 255, 255, 0.32);
+}
+
+.bp-pin::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    pointer-events: none;
 }
 
 .bp-pin-icon {
@@ -662,36 +845,63 @@
 
 .bp-pin-badge {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    width: 18px;
-    height: 18px;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background: #0f172a;
+    background: #0b1622;
     color: #38bdf8;
-    border: 1.5px solid #ffffff;
+    border: 2px solid #ffffff;
     font-size: 0.68rem;
     font-weight: 900;
     display: grid;
     place-items: center;
     transform: rotate(45deg);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45);
+}
+
+.bp-pin-decal-tag {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font: 800 0.56rem/1.35 Inter, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+.bp-pin-decal-tag--origen {
+    background: #064e3b;
+    color: #a7f3d0;
+}
+
+.bp-pin-decal-tag--destino {
+    background: #7f1d1d;
+    color: #fecaca;
 }
 
 .bp-pin-wrapper--origen .bp-pin {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #22c55e 0%, #059669 65%, #047857 100%);
 }
 
 .bp-pin-wrapper--origen .bp-pin-badge {
-    color: #34d399;
+    color: #4ade80;
 }
 
 .bp-pin-wrapper--destino .bp-pin {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    background: linear-gradient(135deg, #f87171 0%, #dc2626 65%, #991b1b 100%);
 }
 
 .bp-pin-wrapper--destino .bp-pin-badge {
-    color: #f87171;
+    color: #fca5a5;
 }
 
 /* Radar de Pulso en el pavimento */
@@ -700,16 +910,16 @@
     bottom: -4px;
     left: 50%;
     transform: translateX(-50%);
-    width: 24px;
-    height: 10px;
+    width: 26px;
+    height: 11px;
     border-radius: 50%;
-    background: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.46);
     animation: bp-radar-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
     z-index: 1;
 }
 
 .bp-pin-wrapper--destino .bp-pin-pulse {
-    background: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.48);
 }
 
 @keyframes bp-radar-pulse {
@@ -731,8 +941,8 @@
 
 .bp-stop {
     position: relative;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -740,27 +950,27 @@
     border: 2px solid #ffffff;
     color: #ffffff;
     background: #0284c7;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
     cursor: pointer;
 }
 
 .bp-stop:hover {
     transform: scale(1.22);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.52);
     z-index: 1000 !important;
 }
 
 .bp-stop__icon {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
 }
 
 .bp-stop__badge {
     position: absolute;
     bottom: -5px;
     right: -5px;
-    min-width: 17px;
-    height: 17px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 3px;
     border-radius: 999px;
     background: #0f172a;
@@ -772,15 +982,14 @@
     place-items: center;
 }
 
-/* Estilos según tipo */
 .bp-stop--parada {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%);
 }
 
 .bp-stop--transbordo {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    border-color: #fef08a;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 4px 12px rgba(0,0,0,0.4);
+    background: linear-gradient(145deg, #fbbf24 0%, #d97706 100%);
+    border-color: #fef3c7;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.36), 0 5px 14px rgba(0, 0, 0, 0.44);
 }
 
 .bp-stop--transbordo .bp-stop__badge {
@@ -790,15 +999,139 @@
 }
 
 .bp-stop--barrio {
-    border-radius: 8px;
+    border-radius: 9px;
     transform: rotate(45deg);
-    background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+    background: linear-gradient(145deg, #475569 0%, #1e293b 100%);
     border-style: dashed;
 }
 
 .bp-stop--barrio .bp-stop__icon,
 .bp-stop--barrio .bp-stop__badge {
     transform: rotate(-45deg);
+}
+
+.bp-stop--accesible {
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.bp-stop__pmr {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #0284c7;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 0.56rem;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.mu-tooltip__kicker {
+    display: inline-block;
+    padding: 1px 5px;
+    margin-right: 4px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ---------- Calcomanías de Flujo Direccional y Transbordo ---------- */
+.bp-route-chevron-wrap {
+    background: transparent !important;
+    border: 0 !important;
+    pointer-events: none;
+}
+
+.bp-route-chevron {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(5, 19, 28, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.bp-route-chevron svg {
+    width: 11px;
+    height: 11px;
+    display: block;
+}
+
+.bp-transfer-node-wrap {
+    background: transparent !important;
+    border: 0 !important;
+}
+
+.bp-transfer-node {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 2px solid #ffffff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+    color: #091318;
+    font-size: 0.7rem;
+}
+
+.bp-transfer-node--drop {
+    background: linear-gradient(145deg, #fda4af, #fb7185);
+}
+
+.bp-transfer-node--board {
+    background: linear-gradient(145deg, #fde047, #f59e0b);
+}
+
+/* ---------- Etiqueta Flotante de Barrio Resaltado ---------- */
+.bp-barrio-centroid-wrap {
+    background: transparent !important;
+    border: 0 !important;
+    pointer-events: none;
+}
+
+.bp-barrio-centroid {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(8, 25, 44, 0.94);
+    border: 1.5px solid rgba(96, 165, 250, 0.72);
+    box-shadow: 0 8px 22px rgba(0, 8, 24, 0.55);
+    color: #eff6ff;
+    font: 750 0.7rem/1.2 Inter, system-ui, sans-serif;
+    white-space: nowrap;
+}
+
+.bp-barrio-centroid__count {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.22);
+    color: #7dd3fc;
+    font-size: 0.62rem;
+}
+
+.mu-tooltip--barrio {
+    padding: 5px 9px !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    border-radius: 8px !important;
+    background: rgba(7, 23, 38, 0.95) !important;
+    color: #e0f2fe !important;
+    font: 700 0.72rem/1.3 Inter, system-ui, sans-serif !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+.mu-tooltip--barrio::before {
+    border-top-color: rgba(56, 189, 248, 0.5) !important;
 }
 
 /* ---------- Marcador Interactivo de Clic en el Mapa ---------- */
@@ -813,23 +1146,23 @@
 .mu-click-dot {
     position: relative;
     z-index: 2;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #06b6d4, #0891b2);
+    background: linear-gradient(135deg, #22d3ee, #0284c7);
     border: 2px solid #ffffff;
     color: #ffffff;
     display: grid;
     place-items: center;
     font-size: 0.85rem;
-    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.5);
+    box-shadow: 0 4px 16px rgba(6, 182, 212, 0.58);
 }
 
 .mu-click-pulse {
     position: absolute;
     inset: -6px;
     border-radius: 50%;
-    border: 2px solid #06b6d4;
+    border: 2px solid #22d3ee;
     animation: mu-click-expand 1.6s ease-out infinite;
     pointer-events: none;
 }
@@ -1425,6 +1758,27 @@
     border: 1.5px solid #071419;
 }
 
+html.accessibility-high-contrast .mu-leyenda,
+html.accessibility-high-contrast .bp-barrio-centroid,
+html.accessibility-high-contrast .mu-tooltip--barrio {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffff00 !important;
+}
+
+html.accessibility-high-contrast .bp-route-chevron {
+    background: #000000 !important;
+    border-color: #ffff00 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bp-pin-pulse,
+    .mu-click-pulse,
+    .arrival-bus-marker__radar {
+        animation: none !important;
+    }
+}
+
 .favorite-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1971,7 +2325,9 @@
     .estado-viaje__ruta, .estado-viaje__subtitulo, .estado-viaje__nota,
     .estado-viaje__pie, .estado-viaje__barrio,
     .estado-viaje__boton--movimiento .estado-viaje__indicador,
-    .estado-viaje__estado--movimiento::before, .mu-aviso, .mu-spinner { animation: none !important; }
+    .estado-viaje__estado--movimiento::before, .mu-aviso,
+    .mu-spinner__ring, .mu-spinner__ring::after, .mu-cargando__barra::after { animation: none !important; }
+    .mu-cargando__consejo { transition: none !important; }
     .mu-aviso--salida { transition: none !important; }
     .mu-estilos__menu, .mu-estilo { transition: none !important; }
 }
@@ -1980,7 +2336,7 @@
    BUSTRAKER PRO · MARCADORES MODERNOS, POPUPS Y SISTEMA SONORO / ACCESIBLE
    ========================================================================== */
 
-/* ---------- Pines de Origen (A) y Destino (B) 3D con Radar de Pulso ---------- */
+/* ---------- Pines de Origen (A) y Destino (B) 3D con Calcomanía & Radar ---------- */
 .bp-pin-contenedor {
     background: transparent !important;
     border: none !important;
@@ -1988,18 +2344,18 @@
 
 .bp-pin-wrapper {
     position: relative;
-    width: 42px;
-    height: 54px;
+    width: 46px;
+    height: 58px;
     display: flex;
     flex-direction: column;
     align-items: center;
     cursor: pointer;
-    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.52));
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .bp-pin-wrapper:hover {
-    transform: scale(1.12) translateY(-4px);
+    transform: scale(1.13) translateY(-4px);
 }
 
 .bp-pin {
@@ -2008,12 +2364,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 50% 50% 50% 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50% 50% 50% 4px;
     transform: rotate(-45deg);
-    border: 2.5px solid #ffffff;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    border: 2.5px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42), inset 0 2px 4px rgba(255, 255, 255, 0.32);
+}
+
+.bp-pin::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    pointer-events: none;
 }
 
 .bp-pin-icon {
@@ -2029,36 +2394,63 @@
 
 .bp-pin-badge {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    width: 18px;
-    height: 18px;
+    top: -6px;
+    right: -6px;
+    width: 20px;
+    height: 20px;
     border-radius: 50%;
-    background: #0f172a;
+    background: #0b1622;
     color: #38bdf8;
-    border: 1.5px solid #ffffff;
+    border: 2px solid #ffffff;
     font-size: 0.68rem;
     font-weight: 900;
     display: grid;
     place-items: center;
     transform: rotate(45deg);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    box-shadow: 0 3px 7px rgba(0, 0, 0, 0.45);
+}
+
+.bp-pin-decal-tag {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font: 800 0.56rem/1.35 Inter, system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+.bp-pin-decal-tag--origen {
+    background: #064e3b;
+    color: #a7f3d0;
+}
+
+.bp-pin-decal-tag--destino {
+    background: #7f1d1d;
+    color: #fecaca;
 }
 
 .bp-pin-wrapper--origen .bp-pin {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    background: linear-gradient(135deg, #22c55e 0%, #059669 65%, #047857 100%);
 }
 
 .bp-pin-wrapper--origen .bp-pin-badge {
-    color: #34d399;
+    color: #4ade80;
 }
 
 .bp-pin-wrapper--destino .bp-pin {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    background: linear-gradient(135deg, #f87171 0%, #dc2626 65%, #991b1b 100%);
 }
 
 .bp-pin-wrapper--destino .bp-pin-badge {
-    color: #f87171;
+    color: #fca5a5;
 }
 
 /* Radar de Pulso en el pavimento */
@@ -2067,16 +2459,16 @@
     bottom: -4px;
     left: 50%;
     transform: translateX(-50%);
-    width: 24px;
-    height: 10px;
+    width: 26px;
+    height: 11px;
     border-radius: 50%;
-    background: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.46);
     animation: bp-radar-pulse 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
     z-index: 1;
 }
 
 .bp-pin-wrapper--destino .bp-pin-pulse {
-    background: rgba(239, 68, 68, 0.45);
+    background: rgba(239, 68, 68, 0.48);
 }
 
 @keyframes bp-radar-pulse {
@@ -2098,8 +2490,8 @@
 
 .bp-stop {
     position: relative;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -2107,27 +2499,27 @@
     border: 2px solid #ffffff;
     color: #ffffff;
     background: #0284c7;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease;
     cursor: pointer;
 }
 
 .bp-stop:hover {
     transform: scale(1.22);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 20px rgba(2, 132, 199, 0.52);
     z-index: 1000 !important;
 }
 
 .bp-stop__icon {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
 }
 
 .bp-stop__badge {
     position: absolute;
     bottom: -5px;
     right: -5px;
-    min-width: 17px;
-    height: 17px;
+    min-width: 18px;
+    height: 18px;
     padding: 0 3px;
     border-radius: 999px;
     background: #0f172a;
@@ -2139,15 +2531,14 @@
     place-items: center;
 }
 
-/* Estilos según tipo */
 .bp-stop--parada {
-    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    background: linear-gradient(145deg, #0ea5e9 0%, #0369a1 100%);
 }
 
 .bp-stop--transbordo {
-    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-    border-color: #fef08a;
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35), 0 4px 12px rgba(0,0,0,0.4);
+    background: linear-gradient(145deg, #fbbf24 0%, #d97706 100%);
+    border-color: #fef3c7;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.36), 0 5px 14px rgba(0, 0, 0, 0.44);
 }
 
 .bp-stop--transbordo .bp-stop__badge {
@@ -2157,15 +2548,139 @@
 }
 
 .bp-stop--barrio {
-    border-radius: 8px;
+    border-radius: 9px;
     transform: rotate(45deg);
-    background: linear-gradient(135deg, #64748b 0%, #475569 100%);
+    background: linear-gradient(145deg, #475569 0%, #1e293b 100%);
     border-style: dashed;
 }
 
 .bp-stop--barrio .bp-stop__icon,
 .bp-stop--barrio .bp-stop__badge {
     transform: rotate(-45deg);
+}
+
+.bp-stop--accesible {
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.35), 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.bp-stop__pmr {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: #0284c7;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 0.56rem;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.mu-tooltip__kicker {
+    display: inline-block;
+    padding: 1px 5px;
+    margin-right: 4px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.2);
+    color: #7dd3fc;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+/* ---------- Calcomanías de Flujo Direccional y Transbordo ---------- */
+.bp-route-chevron-wrap {
+    background: transparent !important;
+    border: 0 !important;
+    pointer-events: none;
+}
+
+.bp-route-chevron {
+    width: 20px;
+    height: 20px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(5, 19, 28, 0.88);
+    border: 1.5px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.bp-route-chevron svg {
+    width: 11px;
+    height: 11px;
+    display: block;
+}
+
+.bp-transfer-node-wrap {
+    background: transparent !important;
+    border: 0 !important;
+}
+
+.bp-transfer-node {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    border: 2px solid #ffffff;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.52);
+    color: #091318;
+    font-size: 0.7rem;
+}
+
+.bp-transfer-node--drop {
+    background: linear-gradient(145deg, #fda4af, #fb7185);
+}
+
+.bp-transfer-node--board {
+    background: linear-gradient(145deg, #fde047, #f59e0b);
+}
+
+/* ---------- Etiqueta Flotante de Barrio Resaltado ---------- */
+.bp-barrio-centroid-wrap {
+    background: transparent !important;
+    border: 0 !important;
+    pointer-events: none;
+}
+
+.bp-barrio-centroid {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: rgba(8, 25, 44, 0.94);
+    border: 1.5px solid rgba(96, 165, 250, 0.72);
+    box-shadow: 0 8px 22px rgba(0, 8, 24, 0.55);
+    color: #eff6ff;
+    font: 750 0.7rem/1.2 Inter, system-ui, sans-serif;
+    white-space: nowrap;
+}
+
+.bp-barrio-centroid__count {
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.22);
+    color: #7dd3fc;
+    font-size: 0.62rem;
+}
+
+.mu-tooltip--barrio {
+    padding: 5px 9px !important;
+    border: 1px solid rgba(56, 189, 248, 0.5) !important;
+    border-radius: 8px !important;
+    background: rgba(7, 23, 38, 0.95) !important;
+    color: #e0f2fe !important;
+    font: 700 0.72rem/1.3 Inter, system-ui, sans-serif !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45) !important;
+}
+
+.mu-tooltip--barrio::before {
+    border-top-color: rgba(56, 189, 248, 0.5) !important;
 }
 
 /* ---------- Marcador Interactivo de Clic en el Mapa ---------- */
@@ -2180,23 +2695,23 @@
 .mu-click-dot {
     position: relative;
     z-index: 2;
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
     border-radius: 50%;
-    background: linear-gradient(135deg, #06b6d4, #0891b2);
+    background: linear-gradient(135deg, #22d3ee, #0284c7);
     border: 2px solid #ffffff;
     color: #ffffff;
     display: grid;
     place-items: center;
     font-size: 0.85rem;
-    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.5);
+    box-shadow: 0 4px 16px rgba(6, 182, 212, 0.58);
 }
 
 .mu-click-pulse {
     position: absolute;
     inset: -6px;
     border-radius: 50%;
-    border: 2px solid #06b6d4;
+    border: 2px solid #22d3ee;
     animation: mu-click-expand 1.6s ease-out infinite;
     pointer-events: none;
 }
@@ -2736,4 +3251,25 @@
     justify-content: center;
     box-shadow: 0 2px 6px rgba(239, 68, 68, 0.6);
     border: 1.5px solid #071419;
+}
+
+html.accessibility-high-contrast .mu-leyenda,
+html.accessibility-high-contrast .bp-barrio-centroid,
+html.accessibility-high-contrast .mu-tooltip--barrio {
+    background: #000000 !important;
+    color: #ffffff !important;
+    border: 2px solid #ffff00 !important;
+}
+
+html.accessibility-high-contrast .bp-route-chevron {
+    background: #000000 !important;
+    border-color: #ffff00 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bp-pin-pulse,
+    .mu-click-pulse,
+    .arrival-bus-marker__radar {
+        animation: none !important;
+    }
 }

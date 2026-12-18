@@ -69,7 +69,8 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         session.removeAttribute("oauthAdultConfirmed");
         session.removeAttribute("oauthConsentSource");
         session.removeAttribute("oauthConsentAcceptedAt");
-        String jwt = jwtTokenProvider.generateToken(authentication);
+        request.changeSessionId();
+        String jwt = jwtTokenProvider.generateToken(authentication, usuario.getTokenVersion());
         ResponseCookie tokenCookie = ResponseCookie.from("JWT_TOKEN", jwt)
                 .httpOnly(true)
                 .secure(cookieSecure)

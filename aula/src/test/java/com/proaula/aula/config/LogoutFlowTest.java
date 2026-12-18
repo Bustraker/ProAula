@@ -57,7 +57,7 @@ class LogoutFlowTest {
         mockMvc.perform(get("/inicio-de-sesion-mejorado").param("logout", "true"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
-                "Has cerrado sesión de ProAula.")))
+                "Has cerrado sesión de Bustraker.")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString(
                 "puede ofrecerte entrar sin volver a escribir su contraseña.")));
     }

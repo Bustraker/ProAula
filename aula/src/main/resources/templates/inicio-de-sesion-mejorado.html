@@ -1,199 +1,78 @@
-<!DOCTYPE html>
-<html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Inicio de Sesión - Bustraker">
-    <meta name="theme-color" content="#01315f">
-    <title>Iniciar Sesión - Bustraker</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" th:href="@{/css/style_login.css}">
-    <link rel="stylesheet" th:href="@{/css/style_common.css}">
-    <link rel="stylesheet" th:href="@{/css/style_auth.css(v='20261024-1')}">
-    <link rel="stylesheet" th:href="@{/css/style_auth_experience.css(v='20261024-3')}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/auth-kinetic.css(v='kinetic-1')}">
-</head>
-<body class="auth-body">
-    <!-- Encabezado -->
-    <header class="main-header">
-        <div class="header-inner">
-            <div class="logo">
-                <img th:src="@{/images/bustraker-logo-full.png}" alt="Logo Bustraker">
-                <span class="brand">Bustraker</span>
-            </div>
-            <nav class="main-nav" aria-label="Navegación principal">
-                <a th:href="@{/}" class="nav-link">
-                    <i class="fas fa-home"></i> Inicio
-                </a>
-                <a th:href="@{/registro-mejorado.html}" class="nav-link nav-link--outline">
-                    <i class="fas fa-user-plus"></i> Registrarse
-                </a>
-            </nav>
-        </div>
-    </header>
-
-    <!-- Contenido principal -->
-    <main class="hero-section auth-page auth-page--login">
-
-        <div class="container container-sm auth-layout auth-layout--login">
-
-
-            <section class="auth-content" aria-labelledby="loginTitle">
-            <div class="card_animate-slideUp">
-                <div class="card-header">
-                    <span class="auth-card-kicker">QUÉ BUENO TENERTE DE VUELTA</span>
-                    <h1 id="loginTitle">Inicia sesión</h1>
-                    <p class="auth-card-intro">Continúa tu viaje desde donde lo dejaste.</p>
-                </div>
-                <div class="card-body">
-                    <div th:if="${param.oauthError}" class="alert alert-danger" role="alert">
-                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-                        <span>No se pudo completar el inicio con el proveedor externo. Comprueba la configuración, la URL de retorno y el correo que autorizaste compartir.</span>
-                    </div>
-
-                    <!-- Estado de error -->
-                    <div th:if="${param.error}" class="alert alert-danger" role="alert">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <span>Usuario o contraseña incorrectos.</span>
-                    </div>
-
-                    <div th:if="${param.rateLimited}" class="alert alert-danger" role="alert">
-                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-                        <span>Se alcanzó el límite de intentos. Espera un minuto antes de volver a intentarlo.</span>
-                    </div>
-
-                    <!-- Estado de éxito -->
-                    <div th:if="${param.registrado}" class="alert alert-success" role="status">
-                        <i class="fas fa-check-circle"></i>
-                        <span>Registro completado. Ya puedes iniciar sesión.</span>
-                    </div>
-
-                    <div th:if="${param.logout}" class="alert alert-info" role="status">
-                        <i class="fas fa-info-circle"></i>
-                        <span>Has cerrado sesión de ProAula. Si el proveedor externo mantiene tu sesión abierta, puede ofrecerte entrar sin volver a escribir su contraseña.</span>
-                    </div>
-                    <div th:if="${param.consentRevoked}" class="alert alert-info" role="status">
-                        <i class="fas fa-info-circle"></i>
-                        <span>Retiraste tu autorización de tratamiento de datos y se cerró tu sesión. Para usar de nuevo las funciones protegidas, tendrás que aceptar los documentos vigentes.</span>
-                    </div>
-                    <div th:if="${param.consentRevocationMissing}" class="alert alert-info" role="status">
-                        <i class="fas fa-info-circle"></i>
-                        <span>Se cerró tu sesión. No había una autorización vigente que retirar.</span>
-                    </div>
-
-                    <form th:action="@{/login}" method="post" id="loginForm">
-                        <!-- Usuario -->
-                        <div class="form-group">
-                            <label class="form-label" for="username">
-                                <i class="fas fa-user"></i> Nombre de Usuario
-                            </label>
-                            <input type="text"
-                                    id="username"
-                                    name="username"
-                                    class="form-control"
-                                    placeholder="Ingresa tu nombre de usuario"
-                                    autocomplete="username"
-                                    minlength="4"
-                                    maxlength="20"
-                                    required
-                                    autofocus>
-                        </div>
-
-                        <!-- Contraseña -->
-                        <div class="form-group">
-                            <label class="form-label" for="password">
-                                <i class="fas fa-lock"></i> Contraseña
-                            </label>
-                            <div class="auth-password-control">
-                                <input type="password"
-                                        id="password"
-                                        name="password"
-                                        class="form-control"
-                                        placeholder="••••••••"
-                                        autocomplete="current-password"
-                                        maxlength="72"
-                                        required>
-                                <button type="button" class="auth-password-toggle" data-password-toggle data-show-label="Mostrar contraseña" data-hide-label="Ocultar contraseña" aria-controls="password" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
-                                    <i class="fas fa-eye" aria-hidden="true"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Recordarme / Olvidé contraseña -->
-                        <div class="d-flex justify-between align-center mb-3 flex-wrap">
-                            <div class="form-check">
-                                <input type="checkbox"
-                                        id="recordarme"
-                                        name="recordarme"
-                                        class="form-check-input">
-                                <label class="form-check-label small-text" for="recordarme">
-                                    Recordarme
-                                </label>
-                            </div>
-                        </div>
-
-                        <!-- Botón de ingreso -->
-                        <button type="submit" class="btn btn-primary btn-block btn-lg">
-                            <i class="fas fa-sign-in-alt"></i> Ingresar
-                        </button>
-
-                        <!-- Enlace a registro -->
-                        <div class="text-center mt-3">
-                            <p class="text-muted">
-                                ¿No tienes una cuenta?
-                                <a th:href="@{/registro-mejorado.html}" class="fw-600">
-                                    Regístrate aquí
-                                </a>
-                            </p>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Separador -->
-                <div class="card-divider">
-                    <span>O continúa con</span>
-                </div>
-
-                <!-- Login social -->
-                <div class="card-body">
-                    <div class="auth-social-grid">
-                        <a th:if="${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.google.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.google.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.google.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.google.client-secret'), 'placeholder-')}"
-                           th:href="@{/oauth2/consentir(provider='google')}" class="btn btn-outline btn-block d-inline-flex align-center justify-center"><i class="fab fa-google text-google auth-social-icon" aria-hidden="true"></i> Google</a>
-                        <a th:if="${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.github.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.github.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.github.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.github.client-secret'), 'placeholder-')}"
-                           th:href="@{/oauth2/consentir(provider='github')}" class="btn btn-outline btn-block d-inline-flex align-center justify-center"><i class="fab fa-github auth-social-icon" aria-hidden="true"></i> GitHub</a>
-                        <a th:if="${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-secret'), 'placeholder-')}"
-                           th:href="@{/oauth2/consentir(provider='discord')}" class="btn btn-outline btn-block d-inline-flex align-center justify-center"><i class="fab fa-discord auth-social-icon auth-social-icon--discord" aria-hidden="true"></i> Discord</a>
-                        <a th:if="${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-secret'), 'placeholder-')}"
-                           th:href="@{/oauth2/consentir(provider='facebook')}" class="btn btn-outline btn-block d-inline-flex align-center justify-center"><i class="fab fa-facebook-f auth-social-icon auth-social-icon--facebook" aria-hidden="true"></i> Facebook</a>
-                    </div>
-                </div>
-            </div>
-
-            </section>
-        </div>
-    </main>
-
-    <!-- Pie de página -->
-    <footer class="bg-dark text-white py-4 mt-3">
-        <div class="container text-center">
-            <div class="mb-3">
-                <h3 class="text-white mb-1">Bustraker</h3>
-            </div>
-            <p class="text-muted small">
-                &copy; 2026 Bustraker. Todos los derechos reservados.
-            </p>
-        </div>
-    </footer>
-
-    <script th:src="@{/js/common.js}"></script>
-    <script th:src="@{/js/inicio_sesion_mejorado.js}"></script>
-    <script th:src="@{/js/auth-kinetic-mesh.js(v='kinetic-1')}"></script>
-    <script th:src="@{/js/accessibility.js}" defer></script>
-</body>
-</html>
+<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Inicia sesión en Bustraker y continúa tu recorrido por Cartagena.">
+<meta name="theme-color" content="#050d24">
+<title>Iniciar sesión · BusTracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+<link rel="stylesheet" th:href="@{/css/login-scene.css(v='login-scene-7')}">
+<noscript><style>#card{visibility:visible!important}#skip{display:none!important}.focus #cam{transform:scale(1.2);filter:blur(4px) brightness(.5)}</style></noscript></head><body class="auth-body" data-auth-context="login">
+<div id="cam" role="img" aria-label="Animación de una buseta y una pasajera en Cartagena"><svg id="scene" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs id="defs">
+<linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky1)"/><stop offset=".55" style="stop-color:var(--sky2)"/><stop offset="1" style="stop-color:var(--sky3)"/></linearGradient>
+<radialGradient id="gl"><stop offset="0" stop-color="#ffd98a" stop-opacity=".8"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fff1b8" stop-opacity=".95"/><stop offset=".35" stop-color="#ffb066" stop-opacity=".5"/><stop offset="1" stop-color="#ff7a59" stop-opacity="0"/></radialGradient>
+<linearGradient id="bm" x1="0" x2="1"><stop offset="0" stop-color="#fff6c8" stop-opacity=".85"/><stop offset="1" stop-color="#fff6c8" stop-opacity="0"/></linearGradient>
+<linearGradient id="ms" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb4ff" stop-opacity="0"/><stop offset="1" stop-color="#9ac7ff" stop-opacity=".28"/></linearGradient>
+</defs>
+<rect width="1920" height="1080" fill="url(#sk)"/><g id="stars"></g>
+<circle cx="1640" cy="200" r="120" fill="url(#gl)" opacity=".5"/><path d="M1640 160a40 40 0 1 0 24 72a32 32 0 1 1-24-72z" fill="#fdf4d0"/>
+<rect y="560" width="1920" height="260" fill="url(#ms)"/>
+<g id="layers"></g>
+<g id="st"><rect x="-150" y="-212" width="300" height="14" rx="4" fill="#08122a"/><rect x="-142" y="-198" width="6" height="198" fill="#08122a"/><rect x="136" y="-198" width="6" height="198" fill="#08122a"/>
+<rect x="-136" y="-198" width="272" height="190" fill="#7dd3fc" opacity=".1"/><path d="M-136 -198h272l30 198h-332z" fill="url(#gl)" style="opacity:var(--lamp)"/>
+<rect x="-104" y="-170" width="150" height="62" rx="4" fill="#06142e"/><text x="-94" y="-146" fill="#ffd36b" font-size="13" font-weight="800" font-family="Outfit,sans-serif">PARADERO</text><text x="-94" y="-124" fill="#cfe3ff" font-size="15" font-family="Outfit,sans-serif">Centro Histórico</text>
+<rect x="-100" y="-56" width="150" height="9" rx="3" fill="#2b3b5e"/><rect x="-92" y="-47" width="6" height="47" fill="#08122a"/><rect x="36" y="-47" width="6" height="47" fill="#08122a"/>
+<rect x="188" y="-270" width="6" height="270" fill="#08122a"/><circle cx="191" cy="-280" r="34" fill="var(--bus1)"/><text x="191" y="-272" text-anchor="middle" font-size="22" font-weight="800" fill="#08122a" font-family="Outfit,sans-serif">BUS</text></g>
+<g id="bus"><g id="bb"><ellipse cx="260" cy="3" rx="285" ry="10" fill="#000" opacity=".4"/>
+<path id="beam" d="M520 -78L1500 -250V70Z" fill="url(#bm)" style="opacity:var(--beam)"/>
+<rect width="525" height="186" y="-232" rx="30" fill="var(--bus1)"/><rect x="8" y="-96" width="509" height="44" rx="12" fill="var(--bus2)"/>
+<g fill="#0b1d3a"><rect x="24" y="-205" width="62" height="78" rx="10"/><rect x="100" y="-205" width="62" height="78" rx="10"/><rect x="176" y="-205" width="62" height="78" rx="10"/><rect x="252" y="-205" width="62" height="78" rx="10"/><rect x="328" y="-205" width="56" height="78" rx="10"/><rect x="398" y="-205" width="58" height="152" rx="8"/><rect x="470" y="-205" width="46" height="108" rx="14"/></g>
+<g fill="var(--win)" opacity=".28"><rect x="24" y="-205" width="62" height="78" rx="10"/><rect x="100" y="-205" width="62" height="78" rx="10"/><rect x="176" y="-205" width="62" height="78" rx="10"/><rect x="252" y="-205" width="62" height="78" rx="10"/><rect x="328" y="-205" width="56" height="78" rx="10"/><rect x="398" y="-205" width="58" height="152" rx="8"/></g>
+<circle id="hd" cx="283" cy="-150" r="15" fill="#07142e" opacity="0"/><circle cx="493" cy="-150" r="14" fill="#07142e"/><rect x="480" y="-136" width="26" height="38" rx="9" fill="#07142e"/>
+<rect id="dl" x="398" y="-205" width="29" height="152" fill="#9fd8f0" opacity=".55"/><rect id="dr" x="427" y="-205" width="29" height="152" fill="#9fd8f0" opacity=".55"/>
+<rect x="404" y="-262" width="112" height="30" rx="7" fill="#04122a"/><text x="460" y="-241" text-anchor="middle" fill="#ffd36b" font-size="15" font-weight="800" font-family="Outfit,sans-serif">BOCAGRANDE</text>
+<text x="30" y="-64" fill="#fff" font-size="26" font-weight="800" font-style="italic" font-family="Outfit,sans-serif">BUS TRACKER</text>
+<circle cx="518" cy="-72" r="10" fill="#fff6c8"/><rect x="0" y="-86" width="9" height="20" rx="3" fill="#ff4d4d"/>
+<circle cx="110" cy="-34" r="46" fill="#06122b"/><circle cx="400" cy="-34" r="46" fill="#06122b"/>
+<g transform="translate(110 -34)"><g id="w1"><circle r="34" fill="#0d0d12"/><circle r="21" fill="#b8c2d6"/><path d="M-21 0H21M0 -21V21M-15 -15L15 15M15 -15L-15 15" stroke="#6b7893" stroke-width="3"/><circle r="5" fill="#334"/></g></g>
+<g transform="translate(400 -34)"><g id="w2"><circle r="34" fill="#0d0d12"/><circle r="21" fill="#b8c2d6"/><path d="M-21 0H21M0 -21V21M-15 -15L15 15M15 -15L-15 15" stroke="#6b7893" stroke-width="3"/><circle r="5" fill="#334"/></g></g>
+</g></g>
+<g id="pr"><ellipse rx="30" ry="6" fill="#000" opacity=".35"/>
+<g class="leg lb"><rect x="-7" y="-72" width="13" height="68" rx="6" fill="var(--pants)" opacity=".75"/><rect x="-7" y="-8" width="24" height="9" rx="4" fill="#111"/></g>
+<g class="leg lf"><rect x="-7" y="-72" width="13" height="68" rx="6" fill="var(--pants)"/><rect x="-7" y="-8" width="24" height="9" rx="4" fill="#111"/></g>
+<g style="display:var(--packd)"><rect x="-31" y="-148" width="22" height="54" rx="9" fill="var(--pack)"/></g>
+<g class="arm ab"><rect x="-6" y="-146" width="11" height="58" rx="5" fill="var(--shirt2)"/></g>
+<rect x="-17" y="-152" width="34" height="86" rx="14" fill="var(--shirt)"/>
+<circle cx="3" cy="-172" r="17" fill="var(--skin)"/><path d="M-14 -175a17 17 0 0 1 34-3c-9-3-21-1-34 3z" fill="var(--hair)"/>
+<g id="armF" class="arm af"><rect x="-6" y="-146" width="11" height="58" rx="5" fill="var(--shirt)"/><circle id="hand" cx="0" cy="-86" r="7" fill="var(--skin)"/><g id="mini" opacity="0"><rect x="-4" y="-118" width="22" height="30" rx="2" fill="#fcf8ec" stroke="#b9ad8a"/><path d="M0 -110h14M0 -104h14M0 -98h10" stroke="#8a7f64" stroke-width="2"/></g></g></g>
+<g id="fg" style="opacity:0"></g>
+</svg></div>
+<header class="main-header"><a class="logo" th:href="@{/}" aria-label="BusTracker, inicio"><img th:src="@{/images/bustraker-logo-definitivo.png}" alt=""></a><nav aria-label="Navegación principal"><a th:href="@{/}">Inicio</a><a th:href="@{/registro-mejorado}">Registrarse</a></nav></header>
+<button id="skip" type="button" aria-controls="card">Saltar animación</button>
+<section id="card" aria-labelledby="loginTitle"><div class="folio"><span>PLANILLA DE ABORDAJE</span><span>N.º <i id="no"></i></span></div><h1 id="loginTitle">Inicia sesión</h1><p class="s">Continúa tu recorrido por Cartagena desde donde lo dejaste.</p>
+<form th:action="@{/login}" method="post" id="loginForm" aria-busy="false" th:with="googleEnabled=${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.google.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.google.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.google.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.google.client-secret'), 'placeholder-')}, githubEnabled=${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.github.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.github.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.github.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.github.client-secret'), 'placeholder-')}, discordEnabled=${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.discord.client-secret'), 'placeholder-')}, facebookEnabled=${!#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-id')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-id'), 'placeholder-') and !#strings.isEmpty(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-secret')) and !#strings.startsWith(@environment.getProperty('spring.security.oauth2.client.registration.facebook.client-secret'), 'placeholder-')}">
+<div class="server-message server-message--error" th:if="${param.oauthError}" role="alert">No se pudo completar el inicio con el proveedor externo. Inténtalo de nuevo.</div>
+<div class="server-message server-message--error" th:if="${param.error}" role="alert">El usuario o la contraseña no son correctos.</div>
+<div class="server-message server-message--error" th:if="${param.rateLimited}" role="alert">Se alcanzó el límite de intentos. Espera un minuto antes de volver a intentarlo.</div>
+<div class="server-message server-message--success" th:if="${param.registrado}" role="status">Registro completado. Ya puedes iniciar sesión.</div>
+<div class="server-message" th:if="${param.logout}" role="status">Has cerrado sesión de Bustraker. La sesión del proveedor externo puede seguir activa y puede ofrecerte entrar sin volver a escribir su contraseña.</div>
+<div class="server-message" th:if="${param.consentRevoked}" role="status">Retiraste tu autorización y se cerró tu sesión.</div>
+<div class="server-message" th:if="${param.consentRevocationMissing}" role="status">Se cerró tu sesión. No había una autorización vigente que retirar.</div>
+<div class="server-message" th:if="${param.consentRequired}" role="status">Acepta los documentos vigentes para continuar.</div>
+<label for="username">Nombre de usuario</label>
+<input id="username" name="username" type="text" autocomplete="username" minlength="4" maxlength="20" placeholder="Ingresa tu nombre de usuario" required>
+<label for="password">Contraseña</label>
+<span class="pw"><input id="password" type="password" name="password" autocomplete="current-password" maxlength="72" placeholder="••••••••" required><button type="button" id="eye" aria-controls="password" aria-label="Mostrar contraseña" aria-pressed="false">👁</button></span>
+<div id="err" role="alert" aria-live="polite"></div>
+<button class="go" type="submit">Ingresar</button>
+<p class="alt">¿No tienes cuenta? <a th:href="@{/registro-mejorado}">Regístrate aquí</a></p>
+<div class="or" th:if="${googleEnabled or githubEnabled or discordEnabled or facebookEnabled}">o continúa con</div>
+<div class="soc" th:if="${googleEnabled or githubEnabled or discordEnabled or facebookEnabled}">
+<a th:if="${googleEnabled}" th:href="@{/oauth2/consentir(provider='google')}">Google</a>
+<a th:if="${githubEnabled}" th:href="@{/oauth2/consentir(provider='github')}">GitHub</a>
+<a th:if="${discordEnabled}" th:href="@{/oauth2/consentir(provider='discord')}">Discord</a>
+<a th:if="${facebookEnabled}" th:href="@{/oauth2/consentir(provider='facebook')}">Facebook</a>
+</div>
+</form><div id="stamp" aria-hidden="true">APROBADO</div></section>
+<div id="out" aria-hidden="true"></div>
+<script th:src="@{/js/login-scene.js(v='login-scene-4')}"></script><script th:src="@{/js/auth-field-validation.js(v='validation-1')}"></script></body></html>

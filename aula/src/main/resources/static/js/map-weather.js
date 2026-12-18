@@ -57,6 +57,15 @@
     async function loadWeather() {
         var controller = new AbortController();
         var timeout = setTimeout(function () { controller.abort(); }, 8000);
+        var loadingBlock = window.ProjectLoading
+            ? window.ProjectLoading.start(status, 'Consultando el clima de Cartagena…', {
+                hints: [
+                    'Estamos consultando el pronóstico de la zona central.',
+                    'El planificador seguirá funcionando si el servicio de clima no responde.',
+                    'Este dato ofrece contexto y no cambia los tiempos de viaje.'
+                ]
+            })
+            : null;
         try {
             var response = await fetch(WEATHER_URL, {
                 headers: { Accept: 'application/json' },
@@ -95,8 +104,13 @@
             showUnavailable();
         } finally {
             clearTimeout(timeout);
+            if (loadingBlock) loadingBlock.stop();
         }
     }
 
-    loadWeather();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', loadWeather, { once: true });
+    } else {
+        loadWeather();
+    }
 })();

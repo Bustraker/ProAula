@@ -327,18 +327,52 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 0 13px;
+    padding: 0 14px;
     border: 1px solid;
     border-radius: 9px;
     font-size: 11px;
     font-weight: 800;
     cursor: pointer;
+    transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
 }
 
-.request-button--approve { color: #fff; background: #a52a3a; border-color: #a52a3a; }
-.request-button--reject { color: #963344; background: #fff; border-color: #eccfd4; }
-.request-button--send { color: #fff; background: #963344; border-color: #963344; }
-.request-button--replace { color: #71585e; background: #fff; border-color: #dfd2d5; }
+.request-button:hover {
+    transform: translateY(-1px);
+}
+
+.request-button--approve {
+    color: #fff;
+    background: linear-gradient(135deg, #c43648, #8e1f2f);
+    border-color: #a52a3a;
+    box-shadow: 0 4px 10px rgba(142, 31, 47, 0.2);
+}
+
+.request-button--reject {
+    color: #8f1d2e;
+    background: #fff;
+    border-color: #e8c7cd;
+}
+
+.request-button--reject:hover {
+    background: #fff1f3;
+}
+
+.request-button--send {
+    color: #fff;
+    background: linear-gradient(135deg, #16795f, #0f5c48);
+    border-color: #16795f;
+    box-shadow: 0 4px 10px rgba(22, 121, 95, 0.2);
+}
+
+.request-button--replace {
+    color: #334155;
+    background: #fff;
+    border-color: #d6dfe8;
+}
+
+.request-button--replace:hover {
+    background: #f8fafc;
+}
 
 .request-code {
     width: 100%;

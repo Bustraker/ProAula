@@ -15,6 +15,12 @@ const estados = {
 
 let paginaActual = 0;
 let solicitudActiva;
+const csrfTokenMeta = document.querySelector('meta[name="csrf-token"]');
+const csrfHeaderMeta = document.querySelector('meta[name="csrf-header"]');
+const fechaFormatter = new Intl.DateTimeFormat('es-CO', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+});
 
 const elementos = {
     formulario: document.getElementById('filtroIncidentes'),
@@ -34,7 +40,20 @@ async function cargarIncidentes(pagina = 0) {
     paginaActual = pagina;
     solicitudActiva?.abort();
     solicitudActiva = new AbortController();
-    elementos.tabla.replaceChildren(crearFilaMensaje('Cargando reportes...'));
+    const loading = window.ProjectLoading
+        ? window.ProjectLoading.start(elementos.tabla, 'Buscando reportes…', {
+            tableColspan: 6,
+            delay: 0,
+            hints: [
+                'Estamos organizando los reportes por fecha y estado.',
+                'Puedes ajustar los filtros cuando termine la consulta.',
+                'Mostraremos la tabla en cuanto lleguen los datos.'
+            ]
+        })
+        : null;
+    if (!loading) {
+        elementos.tabla.replaceChildren(crearFilaMensaje('Cargando reportes...'));
+    }
     mostrarFeedback('Cargando reportes...');
 
     const parametros = new URLSearchParams({
@@ -90,6 +109,10 @@ async function cargarIncidentes(pagina = 0) {
         actualizarPaginacion({ page: 0, totalPages: 0, totalElements: 0, size: TAMANO_PAGINA });
         mostrarFeedback(error.message || 'No fue posible cargar los reportes. Inténtalo de nuevo.', 'error');
         return false;
+    } finally {
+        if (loading) {
+            loading.stop();
+        }
     }
 }
 
@@ -187,20 +210,25 @@ async function actualizarEstado(id, selector, boton, celdaEstado) {
     const estadoAnterior = selector.dataset.savedStatus;
     const estadoNuevo = selector.value;
     boton.disabled = true;
-    boton.textContent = 'Guardando...';
+    boton.classList.add('is-loading');
+    boton.setAttribute('aria-busy', 'true');
+    boton.textContent = 'Guardando…';
     selector.disabled = true;
     mostrarFeedback(`Actualizando el estado del reporte #${id}...`);
 
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-    const csrfHeader = document.querySelector('meta[name="csrf-header"]').content;
+    const csrfToken = csrfTokenMeta?.content || '';
+    const csrfHeader = csrfHeaderMeta?.content || '';
     try {
+        const headers = {
+            Accept: 'application/json',
+            'Content-Type': 'application/json'
+        };
+        if (csrfHeader && csrfToken) {
+            headers[csrfHeader] = csrfToken;
+        }
         const respuesta = await fetch(`/api/incidentes/${id}/estado`, {
             method: 'PATCH',
-            headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json',
-                [csrfHeader]: csrfToken
-            },
+            headers,
             body: JSON.stringify({ estado: estadoNuevo })
         });
         const datos = await respuesta.json();
@@ -229,6 +257,8 @@ async function actualizarEstado(id, selector, boton, celdaEstado) {
         mostrarFeedback(error.message || 'No fue posible actualizar el reporte.', 'error');
     } finally {
         selector.disabled = false;
+        boton.classList.remove('is-loading');
+        boton.removeAttribute('aria-busy');
         boton.disabled = selector.value === selector.dataset.savedStatus;
     }
 }
@@ -259,10 +289,7 @@ function formatearFecha(valor) {
     if (Number.isNaN(fecha.getTime())) {
         return '—';
     }
-    return new Intl.DateTimeFormat('es-CO', {
-        dateStyle: 'medium',
-        timeStyle: 'short'
-    }).format(fecha);
+    return fechaFormatter.format(fecha);
 }
 
 function mostrarFeedback(mensaje, tipo = '') {

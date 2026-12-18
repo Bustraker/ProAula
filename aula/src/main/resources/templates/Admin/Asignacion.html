@@ -4,45 +4,105 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="theme-color" content="#24191c">
+    <meta name="theme-color" content="#211216">
+    <meta name="description" content="Asigna conductores y turnos operativos a las rutas activas de Bustraker.">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Asignar Conductor a Ruta</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
-    <link rel="stylesheet" th:href="@{/css/style.css}" /> <!-- Estilo base -->
+    <title>Asignar Conductor a Ruta · Bustraker Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261120-1')}">
-    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-navigation-20261120-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin_pantallas_pendientes.css(v='admin-screens-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-brand.css(v='admin-brand-20261216-1')}">
+    <link rel="stylesheet" th:href="@{/css/admin-navigation.css(v='admin-nav-unified-20261216-1')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
-<body class="admin-assignment" data-accessibility-scope="admin">
-<aside th:replace="~{Admin/fragments/admin-navigation :: sidebar('routes', 'admin-sidebar--assignment')}"></aside>
-<h1>Asignar Conductor a Ruta</h1>
+<body class="legacy-admin admin-assignment" data-accessibility-scope="admin">
+<div class="legacy-shell">
+    <aside th:replace="~{Admin/fragments/admin-navigation :: sidebar('routes', 'admin-sidebar--assignment')}"></aside>
 
-<form th:action="@{/asignaciones/guardar}" method="post" th:object="${asignacion}">
-    <label for="conductor">Conductor:</label>
-    <select id="conductor" th:field="*{conductor.id}" required>
-        <option value="" disabled selected>Selecciona un conductor</option>
-        <option th:each="cond : ${conductores}" th:value="${cond.id}" th:text="'Conductor anónimo #' + ${cond.id}"></option>
-    </select>
+    <main class="legacy-main">
+        <header class="legacy-topbar">
+            <div class="legacy-breadcrumb"><a th:href="@{/index_2}">Administración</a><i class="fas fa-chevron-right" aria-hidden="true"></i><a th:href="@{/rutas/admin}">Rutas</a><i class="fas fa-chevron-right" aria-hidden="true"></i><strong>Asignar conductor</strong></div>
+            <a class="legacy-back" th:href="@{/asignaciones/listar}"><i class="fas fa-list-check" aria-hidden="true"></i> Lista de asignaciones</a>
+        </header>
 
-    <label for="ruta">Ruta:</label>
-    <select id="ruta" th:field="*{ruta.id}" required>
-        <option value="" disabled selected>Selecciona una ruta</option>
-        <option th:each="ruta : ${rutas}" th:value="${ruta.id}" th:text="${ruta.origen} + ' - ' + ${ruta.destino}"></option>
-    </select>
+        <nav class="legacy-context-nav" aria-label="Gestión de rutas y turnos">
+            <a th:href="@{/rutas/admin}"><i class="fas fa-route" aria-hidden="true"></i> Gestión de rutas</a>
+            <a th:href="@{/editar-ruta}"><i class="fas fa-diagram-project" aria-hidden="true"></i> Editor de recorridos</a>
+            <a th:href="@{/admin/coordenadas-paradas}"><i class="fas fa-location-dot" aria-hidden="true"></i> Coordenadas de paradas</a>
+        </nav>
 
-    <label for="fecha">Fecha de Asignación:</label>
-    <input type="date" id="fecha" th:field="*{fecha}" required />
+        <div class="legacy-content legacy-content--narrow">
+            <section class="legacy-hero" aria-labelledby="assignmentTitle">
+                <div>
+                    <p class="legacy-eyebrow"><span></span> DESPACHO Y TURNOS · BUSTRAKER</p>
+                    <h1 id="assignmentTitle">Asigna conductor<br><em>a cada recorrido.</em></h1>
+                    <p>Programa fecha, hora y corredor asignado manteniendo trazabilidad completa en la operación administrativa.</p>
+                    <div class="legacy-hero__meta"><span><i class="fas fa-id-badge" aria-hidden="true"></i> Control de turnos</span><span><i class="fas fa-calendar-check" aria-hidden="true"></i> Programación de salida</span></div>
+                </div>
+                <div class="legacy-hero-art" aria-hidden="true">
+                    <span class="legacy-art-grid"></span>
+                    <span class="legacy-account-orbit"></span>
+                    <span class="legacy-account-avatar"><i class="fas fa-steering-wheel"></i></span>
+                    <span class="legacy-art-caption"><i class="fas fa-route"></i> Despacho operativo</span>
+                </div>
+            </section>
 
-    <label for="hora">Hora de Asignación:</label>
-    <input type="time" id="hora" th:field="*{hora}" required />
+            <section class="admin-assignment__main" aria-labelledby="assignmentFormTitle">
+                <div class="admin-assignment__card">
+                    <div class="legacy-section-heading">
+                        <span class="legacy-section-icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+                        <div>
+                            <h2 id="assignmentFormTitle">Asignar Conductor a Ruta</h2>
+                            <p>Selecciona conductor, corredor, fecha y hora de salida para registrar la asignación.</p>
+                        </div>
+                    </div>
 
-    <button type="submit">Guardar Asignación</button>
-</form>
+                    <form class="admin-assignment__form" th:action="@{/asignaciones/guardar}" method="post" th:object="${asignacion}">
+                        <div class="admin-assignment__field">
+                            <label for="conductor">Conductor</label>
+                            <select id="conductor" th:field="*{conductor.id}" required>
+                                <option value="" disabled selected>Selecciona un conductor</option>
+                                <option th:each="cond : ${conductores}" th:value="${cond.id}" th:text="'Conductor anónimo #' + ${cond.id}"></option>
+                            </select>
+                        </div>
 
-<p><a th:href="@{/asignaciones/listar}">Volver a la lista de asignaciones</a></p>
-    <script th:src="@{/js/accessibility.js}" defer></script>
+                        <div class="admin-assignment__field">
+                            <label for="ruta">Ruta</label>
+                            <select id="ruta" th:field="*{ruta.id}" required>
+                                <option value="" disabled selected>Selecciona una ruta</option>
+                                <option th:each="ruta : ${rutas}" th:value="${ruta.id}" th:text="${ruta.origen} + ' - ' + ${ruta.destino}"></option>
+                            </select>
+                        </div>
+
+                        <div class="admin-assignment__field">
+                            <label for="fecha">Fecha de Asignación</label>
+                            <input type="date" id="fecha" th:field="*{fecha}" required />
+                        </div>
+
+                        <div class="admin-assignment__field">
+                            <label for="hora">Hora de Asignación</label>
+                            <input type="time" id="hora" th:field="*{hora}" required />
+                        </div>
+
+                        <div class="admin-assignment__actions">
+                            <a class="legacy-button legacy-button--secondary" th:href="@{/asignaciones/listar}">
+                                <i class="fas fa-arrow-left" aria-hidden="true"></i> Volver a la lista de asignaciones
+                            </a>
+                            <button type="submit" class="admin-assignment__submit">
+                                <i class="fas fa-check" aria-hidden="true"></i> Guardar Asignación
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+<script th:src="@{/js/accessibility.js}" defer></script>
 </body>
 </html>

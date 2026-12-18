@@ -23,6 +23,9 @@ import java.util.HashSet;
 
 @Service
 public class UsuarioService {
+    private static final String DUMMY_BCRYPT_HASH =
+        new BCryptPasswordEncoder().encode("bustraker-timing-shield-equalizer");
+
     @Autowired
     private UsuarioRepository usuarioRepository;
 
@@ -108,13 +111,34 @@ public class UsuarioService {
 
     public Usuario login(String username, String password) {
         Usuario user = usuarioRepository.findByUsername(username);
+        String candidateHash = user != null && user.getPassword() != null
+            ? user.getPassword()
+            : DUMMY_BCRYPT_HASH;
+        boolean matches = passwordEncoder.matches(password == null ? "" : password, candidateHash);
         if (user == null) {
             throw new UsuarioNotFoundException(username);
         }
-        if (!passwordEncoder.matches(password, user.getPassword())) {
+        if (!matches) {
             throw new AulaException("Contraseña incorrecta", "INVALID_PASSWORD");
         }
         return user;
+    }
+
+    public void verifyTimingEqualizer(String rawPassword) {
+        passwordEncoder.matches(rawPassword == null ? "" : rawPassword, DUMMY_BCRYPT_HASH);
+    }
+
+    @Transactional
+    public void revokeTokens(String username) {
+        if (username == null || username.isBlank() || "anonymousUser".equalsIgnoreCase(username)) {
+            return;
+        }
+        Usuario usuario = usuarioRepository.findByUsername(username);
+        if (usuario == null) {
+            return;
+        }
+        usuario.incrementTokenVersion();
+        usuarioRepository.save(usuario);
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -199,6 +223,7 @@ public class UsuarioService {
             .orElseThrow(() -> new RuntimeException("Usuario no encontrado con id: " + id));
 
         usuario.setPassword(passwordEncoder.encode(newPassword));
+        usuario.incrementTokenVersion();
 
         return usuarioRepository.save(usuario);
     }
@@ -213,6 +238,7 @@ public class UsuarioService {
 
         usuario.setPassword(passwordEncoder.encode(newPassword));
         usuario.setPasswordSetupRequired(false);
+        usuario.incrementTokenVersion();
         return usuarioRepository.save(usuario);
     }
 

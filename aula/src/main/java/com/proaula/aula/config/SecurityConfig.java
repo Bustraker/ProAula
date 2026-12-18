@@ -2,6 +2,7 @@ package com.proaula.aula.config;
 
 import com.proaula.aula.Service.CustomUserDetailsService;
 import com.proaula.aula.Service.LegalConsentService;
+import com.proaula.aula.Service.UsuarioService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,13 +17,14 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.logout.LogoutFilter;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestRedirectFilter;
 import org.springframework.security.web.context.DelegatingSecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.header.writers.CrossOriginOpenerPolicyHeaderWriter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 
 @Configuration
@@ -36,6 +38,7 @@ public class SecurityConfig {
     private final LegalConsentService legalConsentService;
     private final AuthenticationRateLimiter authenticationRateLimiter;
     private final FormLoginAuditHandler formLoginAuditHandler;
+    private final UsuarioService usuarioService;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           CustomOAuth2UserService customOAuth2UserService,
@@ -43,7 +46,8 @@ public class SecurityConfig {
                           JwtAuthenticationFilter jwtAuthenticationFilter,
                           LegalConsentService legalConsentService,
                           AuthenticationRateLimiter authenticationRateLimiter,
-                          FormLoginAuditHandler formLoginAuditHandler) {
+                          FormLoginAuditHandler formLoginAuditHandler,
+                          UsuarioService usuarioService) {
         this.userDetailsService = userDetailsService;
         this.customOAuth2UserService = customOAuth2UserService;
         this.oauth2LoginSuccessHandler = oauth2LoginSuccessHandler;
@@ -51,6 +55,7 @@ public class SecurityConfig {
         this.legalConsentService = legalConsentService;
         this.authenticationRateLimiter = authenticationRateLimiter;
         this.formLoginAuditHandler = formLoginAuditHandler;
+        this.usuarioService = usuarioService;
     }
 
     @Bean
@@ -80,6 +85,21 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp
+                    .policyDirectives(
+                        "default-src 'self'; "
+                        + "script-src 'self' https://cdnjs.cloudflare.com https://unpkg.com https://www.gstatic.com; "
+                        + "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://unpkg.com; "
+                        + "font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
+                        + "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://unpkg.com; "
+                        + "connect-src 'self' https://api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://www.datos.gov.co https://unpkg.com https://cdnjs.cloudflare.com https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://*.basemaps.cartocdn.com https://server.arcgisonline.com https://fcm.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://firebase.googleapis.com; "
+                        + "worker-src 'self' blob:; "
+                        + "object-src 'none'; "
+                        + "base-uri 'self'; "
+                        + "form-action 'self' https://accounts.google.com https://github.com https://discord.com https://www.facebook.com; "
+                        + "frame-ancestors 'self'"))
+                .crossOriginOpenerPolicy(coop -> coop
+                    .policy(CrossOriginOpenerPolicyHeaderWriter.CrossOriginOpenerPolicy.SAME_ORIGIN_ALLOW_POPUPS))
                 .referrerPolicy(referrer -> referrer
                     .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                 .permissionsPolicyHeader(permissions -> permissions
@@ -117,7 +137,7 @@ public class SecurityConfig {
                     "/api/usuarios/login", "/api/usuarios/register",
                     // Permite acceso público para barrios
                     "/api/barrios/**",
-                    "/rutas", "/rutas/detalle/**", "/ruta/**", "/buses/**"
+                    "/rutas", "/rutas/detalle/**", "/ruta/**"
                 ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/rutas", "/api/rutas-con-coordenadas",
                     "/api/map/tiles").permitAll()
@@ -142,11 +162,11 @@ public class SecurityConfig {
                 ).hasAnyRole("USER", "ADMIN")
                 .anyRequest().authenticated()
             )
-            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(jwtAuthenticationFilter, LogoutFilter.class)
+            .addFilterAfter(new AuthenticationRateLimitFilter(authenticationRateLimiter),
+                LogoutFilter.class)
             .addFilterBefore(new OAuthConsentGateFilter(), OAuth2AuthorizationRequestRedirectFilter.class)
             .addFilterAfter(new LegalConsentEnforcementFilter(legalConsentService), AuthorizationFilter.class)
-            .addFilterAfter(new AuthenticationRateLimitFilter(authenticationRateLimiter),
-                JwtAuthenticationFilter.class)
             .formLogin(form -> form
                 .loginPage("/inicio-de-sesion-mejorado")
                 .loginProcessingUrl("/login")
@@ -164,6 +184,11 @@ public class SecurityConfig {
             )
             .logout(logout -> logout
                 .logoutUrl("/logout")
+                .addLogoutHandler((request, response, authentication) -> {
+                    if (authentication != null) {
+                        usuarioService.revokeTokens(authentication.getName());
+                    }
+                })
                 .logoutSuccessUrl("/inicio-de-sesion-mejorado?logout=true")
                 .invalidateHttpSession(true)
                 .deleteCookies("JSESSIONID", "BustrakerSession", "JWT_TOKEN")

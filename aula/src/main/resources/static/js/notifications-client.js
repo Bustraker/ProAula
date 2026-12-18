@@ -46,6 +46,19 @@
     }
 
     /* ===================== UTILIDADES ===================== */
+    var FETCH_TIMEOUT_MS = 8000;
+    var desconexionNotificada = false;
+
+    function fetchConTiempoLimite(url, opciones, timeoutMs) {
+        if (typeof AbortController !== 'function') {
+            return fetch(url, opciones);
+        }
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, timeoutMs || FETCH_TIMEOUT_MS);
+        var merged = Object.assign({}, opciones, { signal: controller.signal });
+        return fetch(url, merged).finally(function () { clearTimeout(timer); });
+    }
+
     function limitarNumero(valor, minimo, maximo, predeterminado) {
         var numero = Number(valor);
         return Number.isFinite(numero) ? Math.min(maximo, Math.max(minimo, numero)) : predeterminado;
@@ -730,11 +743,11 @@
     /* ===================== COMUNICACIÓN CON BACKEND ===================== */
     async function consultarPendientes() {
         try {
-            var resp = await fetch(urlApp('/api/notificaciones/pendientes'), {
+            var resp = await fetchConTiempoLimite(urlApp('/api/notificaciones/pendientes'), {
                 headers: { 'Accept': 'application/json' },
                 credentials: 'same-origin',
                 cache: 'no-store'
-            });
+            }, FETCH_TIMEOUT_MS);
             if (resp.status === 401 || resp.status === 403) {
                 // Usuario no autenticado; detener el polling
                 detenerPolling();
@@ -743,8 +756,8 @@
             if (!resp.ok) return;
 
             var datos = await resp.json();
-            var noLeidas = datos.noLeidas || [];
-            actualizarBadge(datos.totalNoLeidas || noLeidas.length);
+            var noLeidas = Array.isArray(datos.noLeidas) ? datos.noLeidas : [];
+            actualizarBadge(datos.totalNoLeidas != null ? datos.totalNoLeidas : noLeidas.length);
 
             noLeidas.forEach(function (n) {
                 if (!notificacionesVistas.has(n.id)) {
@@ -754,19 +767,28 @@
             });
 
             // Si el drawer está abierto, actualizar su lista
-            actualizarListaDrawer();
+            var drawer = document.getElementById('panelNotificacionesDrawer');
+            if (drawer && !drawer.hidden) {
+                actualizarListaDrawer();
+            }
         } catch (e) {
-            console.debug('Heartbeat de notificaciones falló:', e);
+            if (e && e.name !== 'AbortError') {
+                console.debug('Heartbeat de notificaciones falló:', e);
+            }
         }
     }
 
     async function marcarLeida(id) {
         try {
-            await fetch(urlApp('/api/notificaciones/' + encodeURIComponent(id) + '/leida'), {
+            var resp = await fetchConTiempoLimite(urlApp('/api/notificaciones/' + encodeURIComponent(id) + '/leida'), {
                 method: 'PATCH',
                 headers: csrfHeaders(),
                 credentials: 'same-origin'
-            });
+            }, FETCH_TIMEOUT_MS);
+            if (!resp.ok) {
+                console.warn('No se pudo marcar notificación como leída (HTTP ' + resp.status + ').');
+                return;
+            }
             consultarPendientes();
         } catch (e) {
             console.error('Error al marcar leída:', e);
@@ -775,11 +797,15 @@
 
     async function marcarTodasLeidas() {
         try {
-            await fetch(urlApp('/api/notificaciones/marcar-todas-leidas'), {
+            var resp = await fetchConTiempoLimite(urlApp('/api/notificaciones/marcar-todas-leidas'), {
                 method: 'POST',
                 headers: csrfHeaders(),
                 credentials: 'same-origin'
-            });
+            }, FETCH_TIMEOUT_MS);
+            if (!resp.ok) {
+                console.warn('No se pudieron marcar todas las notificaciones (HTTP ' + resp.status + ').');
+                return;
+            }
             consultarPendientes();
         } catch (e) {
             console.error('Error al marcar todas leídas:', e);
@@ -787,12 +813,22 @@
     }
 
     function avisarDesconexion() {
+        if (desconexionNotificada) return;
+        desconexionNotificada = true;
         try {
-            if (navigator.sendBeacon) {
-                var metaToken = document.querySelector('meta[name="_csrf"]');
-                var token = metaToken ? metaToken.content : '';
-                var url = urlApp('/api/notificaciones/desconectar') + (token ? '?_csrf=' + encodeURIComponent(token) : '');
-                navigator.sendBeacon(url);
+            var metaToken = document.querySelector('meta[name="_csrf"]');
+            var metaHeader = document.querySelector('meta[name="_csrf_header"]');
+            var token = metaToken ? metaToken.content : '';
+            var headerName = (metaHeader && metaHeader.content) ? metaHeader.content : 'X-CSRF-TOKEN';
+            if (typeof window.fetch === 'function') {
+                var headers = {};
+                if (token) headers[headerName] = token;
+                window.fetch(urlApp('/api/notificaciones/desconectar'), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    keepalive: true,
+                    headers: headers
+                }).catch(function () {});
             }
         } catch (e) {
             // Ignorar
@@ -819,12 +855,20 @@
         if (!contenedor) return;
 
         try {
-            var resp = await fetch(urlApp('/api/notificaciones'), {
+            var resp = await fetchConTiempoLimite(urlApp('/api/notificaciones'), {
                 headers: { 'Accept': 'application/json' },
                 credentials: 'same-origin',
                 cache: 'no-store'
-            });
-            if (!resp.ok) return;
+            }, FETCH_TIMEOUT_MS);
+            if (!resp.ok) {
+                contenedor.innerHTML =
+                    '<div class="notif-drawer__empty">' +
+                    '  <i class="fas fa-circle-exclamation"></i>' +
+                    '  <strong>No pudimos cargar las notificaciones</strong>' +
+                    '  <p>Inténtalo de nuevo en unos segundos.</p>' +
+                    '</div>';
+                return;
+            }
             var lista = await resp.json();
 
             contenedor.innerHTML = '';
@@ -871,6 +915,12 @@
                 contenedor.appendChild(item);
             });
         } catch (e) {
+            contenedor.innerHTML =
+                '<div class="notif-drawer__empty">' +
+                '  <i class="fas fa-wifi"></i>' +
+                '  <strong>Sin conexión con el servidor</strong>' +
+                '  <p>Verifica tu red e intenta abrir el panel nuevamente.</p>' +
+                '</div>';
             console.debug('Error listando notificaciones en drawer:', e);
         }
     }
@@ -963,7 +1013,11 @@
         }
 
         // Registrar eventos de ciclo de vida
+        global.addEventListener('pagehide', avisarDesconexion);
         global.addEventListener('beforeunload', avisarDesconexion);
+        global.addEventListener('pageshow', function () {
+            desconexionNotificada = false;
+        });
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState === 'visible') {
                 consultarPendientes();

@@ -11,15 +11,15 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/style_admin_login.css(v='admin-login-logo-20261020-1')}">
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
 </head>
 <body class="admin-login-page">
     <main class="admin-login-shell">
         <aside class="login-visual" aria-label="Centro de operaciones Bustraker">
             <a class="login-brand" th:href="@{/}" aria-label="Bustraker, volver al inicio">
-                <img class="login-brand__logo" th:src="@{/images/bustraker-logo-full.png}" alt="" aria-hidden="true">
+                <img class="login-brand__logo" th:src="@{/images/bustraker-logo-definitivo.png}" alt="" aria-hidden="true">
             </a>
 
             <div class="login-visual__copy">
@@ -63,7 +63,7 @@
 
         <section class="login-panel" aria-labelledby="loginTitle">
             <div class="login-panel__topline">
-                <a class="login-mobile-brand" th:href="@{/}" aria-label="Bustraker, volver al inicio"><img class="login-brand__logo" th:src="@{/images/bustraker-logo-full.png}" alt="" aria-hidden="true"></a>
+                <a class="login-mobile-brand" th:href="@{/}" aria-label="Bustraker, volver al inicio"><img class="login-brand__logo" th:src="@{/images/bustraker-logo-definitivo.png}" alt="" aria-hidden="true"></a>
                 <span class="login-panel__secure"><i class="fas fa-lock" aria-hidden="true"></i> CONEXIÓN PROTEGIDA</span>
             </div>
 
@@ -81,7 +81,11 @@
 
                 <div th:if="${param.error}" class="alert alert-error" role="alert">
                     <i class="fas fa-circle-exclamation" aria-hidden="true"></i>
-                    <span th:text="${param.error[0]}">Credenciales inválidas</span>
+                    <span th:text="${param.error[0] == 'datos-invalidos'
+                        ? 'Los datos ingresados no cumplen el formato permitido.'
+                        : (param.error[0] == 'sesion-expirada'
+                            ? 'Tu sesión administrativa expiró. Verifica el código nuevamente.'
+                            : 'El código o las credenciales no son válidos.')}">Credenciales inválidas</span>
                 </div>
                 <div th:if="${param.rateLimited}" class="alert alert-error" role="alert">
                     <i class="fas fa-circle-exclamation" aria-hidden="true"></i>

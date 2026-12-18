@@ -18,7 +18,13 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "notificacion")
+@Table(
+    name = "notificacion",
+    indexes = {
+        @jakarta.persistence.Index(name = "idx_notificacion_usuario_leido", columnList = "usuario_id, leido"),
+        @jakarta.persistence.Index(name = "idx_notificacion_usuario_fecha", columnList = "usuario_id, id")
+    }
+)
 @Data
 public class Notificacion {
 

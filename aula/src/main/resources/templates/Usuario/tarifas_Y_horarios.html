@@ -1,46 +1,135 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" >
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="theme-color" content="#01315f">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="description" content="Página de tarifas y horarios">
-    <title>Tarifas y Horarios</title>
-    <link rel="icon" th:href="@{/images/bustraker-logo-full.png(v='official-logo-20261120-1')}" type="image/png">
+    <meta name="theme-color" content="#082b50">
+    <meta name="description" content="Tarifas y horarios referenciales del transporte urbano en Bustraker Cartagena.">
+    <title>Tarifas y Horarios - Bustraker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style_common.css}">
+    <link rel="stylesheet" th:href="@{/css/logout.css}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" th:href="@{/images/bus_muralla.png(v='muralla-favicon-20261202-1')}" type="image/png">
+    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='buseta-logo-20261203-1')}">
+    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='bustraker-nav-unified-20261203-3')}">
     <link rel="stylesheet" th:href="@{/css/accessibility.css}">
-    <link rel="stylesheet" th:href="@{/css/brand-logo.css(v='official-logo-20261120-3')}">
-    <link rel="stylesheet" th:href="@{/css/user-navigation.css(v='user-navigation-20261120-2')}">
+    <link rel="stylesheet" th:href="@{/css/user-portal-unified.css(v='portal-unified-20261206-2')}">
 </head>
-<body class="user-tariffs-page" data-accessibility-scope="user">
-    <th:block th:replace="~{Usuario/fragments/user-navigation :: header('tariffs')}"></th:block>
-    <header>
-        <h1>Tarifas y Horarios</h1>
-    </header>
-    <main>
-        <section class="tarifas">
-            <h2>Tarifas</h2>
-            <ul>
-                <li>Entrada General: $10</li>
-                <li>Niños (menores de 12 años): $5</li>
-                <li>Estudiantes y Jubilados: $7</li>
-                <li>Grupos (más de 10 personas): $8 por persona</li>
-            </ul>
-        </section>
-        <section class="horarios">
-            <h2>Horarios de Atención</h2>
-            <div>
-                <p>Lunes a Viernes: 9:00 AM - 6:00 PM</p>
-                <p>Sábados y Domingos: 10:00 AM - 8:00 PM</p>
-                <p>Cerrado los días festivos.</p>
+<body class="bustraker-portal" data-accessibility-scope="user">
+    <th:block th:replace="~{Usuario/fragments/user-navigation :: header('routes')}"></th:block>
+
+    <header class="bt-hero-band">
+        <section class="bt-hero-grid" aria-labelledby="faresTitle">
+            <div class="bt-hero-copy">
+                <p class="bt-eyebrow">
+                    <span class="bt-live-dot" aria-hidden="true"></span>
+                    <span>GUÍA DE SERVICIO · CARTAGENA</span>
+                </p>
+                <h1 class="bt-hero-title" id="faresTitle">
+                    Tarifas y horarios,<br><em>siempre claros.</em>
+                </h1>
+                <p class="bt-hero-lead">
+                    Consulta las franjas de operación diaria, los horarios pico recomendados y las referencias generales para tus recorridos urbanos.
+                </p>
+                <div class="bt-hero-actions">
+                    <a th:href="@{/rutas}" class="bt-btn bt-btn--primary">
+                        Explorar rutas <i class="fas fa-route" aria-hidden="true"></i>
+                    </a>
+                    <a th:href="@{/consultas}" class="bt-btn bt-btn--quiet">
+                        Consultar flota <i class="fas fa-bus" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="bt-hero-stage-wrap" aria-label="Ilustración animada de reloj de servicio y tarjeta de tarifa">
+                <div class="bt-hero-stage" style="height:300px;">
+                    <div class="bt-stage-hud" aria-hidden="true">
+                        <span class="bt-hud-pill"><span class="bt-hud-pill__dot"></span><span>Operación urbana</span></span>
+                        <span class="bt-hud-pill bt-hud-pill--soft"><i class="fas fa-clock" aria-hidden="true"></i> Lunes a Domingo</span>
+                    </div>
+                    <svg viewBox="0 0 640 320" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" role="img"
+                         aria-label="Reloj y tarjeta digital azul de tarifas Bustraker">
+                        <defs>
+                            <linearGradient id="tfSky" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0" stop-color="#031124"/>
+                                <stop offset="1" stop-color="#145691"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="640" height="320" fill="url(#tfSky)"/>
+                        <circle cx="430" cy="160" r="88" fill="#072546" stroke="#7fdbff" stroke-width="2" stroke-opacity="0.45"/>
+                        <circle cx="430" cy="160" r="72" fill="none" stroke="#2d8cf0" stroke-width="1.5" stroke-dasharray="8 8"/>
+                        <line x1="430" y1="160" x2="430" y2="112" stroke="#7fdbff" stroke-width="4" stroke-linecap="round"/>
+                        <line x1="430" y1="160" x2="466" y2="178" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+                        <circle cx="430" cy="160" r="6" fill="#7fdbff"/>
+                        <g transform="translate(80 96)">
+                            <rect x="0" y="0" width="210" height="126" rx="16" fill="#0e457c" stroke="#8ad6ff" stroke-width="1.5"/>
+                            <text x="20" y="34" fill="#9ce6ff" font-family="DM Sans, sans-serif" font-size="11" font-weight="800" letter-spacing="1.2">TARIFA URBANA</text>
+                            <rect x="20" y="54" width="136" height="9" rx="4.5" fill="#d9efff" opacity="0.8"/>
+                            <rect x="20" y="72" width="96" height="7" rx="3.5" fill="#8bc9f5" opacity="0.55"/>
+                            <rect x="20" y="92" width="110" height="18" rx="9" fill="#1a73e8"/>
+                            <text x="75" y="104" text-anchor="middle" fill="#ffffff" font-family="DM Sans, sans-serif" font-size="9.5" font-weight="800">REFERENCIAL</text>
+                        </g>
+                    </svg>
+                </div>
             </div>
         </section>
+    </header>
+
+    <nav class="bt-subnav" aria-label="Ruta de navegación">
+        <div class="bt-breadcrumbs">
+            <a th:href="@{/dashboard}">Panel principal</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Tarifas y horarios</span>
+        </div>
+    </nav>
+
+    <main class="bt-main">
+        <section class="bt-kpi-grid" aria-label="Horarios y tarifas referenciales">
+            <article class="bt-kpi-card">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-sun"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Lunes a Sábado</small>
+                    <strong>05:00 – 22:00</strong>
+                    <span class="bt-kpi-sub">Franja general de operación urbana</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">01</span>
+            </article>
+            <article class="bt-kpi-card bt-kpi-card--mid">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-calendar-week"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Domingos y Festivos</small>
+                    <strong>06:00 – 20:30</strong>
+                    <span class="bt-kpi-sub">Frecuencia moderada en corredores</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">02</span>
+            </article>
+            <article class="bt-kpi-card bt-kpi-card--sky">
+                <span class="bt-kpi-icon" aria-hidden="true"><i class="fas fa-ticket"></i></span>
+                <span class="bt-kpi-copy">
+                    <small>Consulta por ruta</small>
+                    <strong>En ficha</strong>
+                    <span class="bt-kpi-sub">Revisa cada recorrido en el catálogo</span>
+                </span>
+                <span class="bt-kpi-index" aria-hidden="true">03</span>
+            </article>
+        </section>
     </main>
-    <footer>
-        <p>&copy; 2024 Tarifas y Horarios. Todos los derechos reservados.</p>
+
+    <footer class="bt-footer">
+        <div class="bt-footer-inner">
+            <a class="bt-footer-brand" th:href="@{/dashboard}">
+                <img th:src="@{/images/bustraker-logo-definitivo.png}" alt="Bustraker Cartagena">
+                <span>Bustraker · Tarifas y Horarios</span>
+            </a>
+            <span class="bt-footer-copy">&copy; 2026 Bustraker. Todos los derechos reservados.</span>
+            <div class="bt-footer-links">
+                <a class="bt-footer-link" th:href="@{/rutas}"><i class="fas fa-route" aria-hidden="true"></i> Rutas</a>
+                <a class="bt-footer-link" th:href="@{/dashboard}"><i class="fas fa-house" aria-hidden="true"></i> Panel principal</a>
+            </div>
+        </div>
     </footer>
     <script th:src="@{/js/accessibility.js}" defer></script>
 </body>

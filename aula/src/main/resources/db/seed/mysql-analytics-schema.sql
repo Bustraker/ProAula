@@ -44,6 +44,10 @@ CREATE TABLE IF NOT EXISTS incidente (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
+    INDEX idx_incidente_ruta_estado_fecha (ruta_id, estado, fecha_reporte),
+    INDEX idx_incidente_estado (estado),
+    INDEX idx_incidente_tipo (tipo),
+    INDEX idx_incidente_fecha_reporte (fecha_reporte),
     CONSTRAINT fk_incidente_usuario FOREIGN KEY (usuario_id) REFERENCES usuario(id),
     CONSTRAINT fk_incidente_ruta FOREIGN KEY (ruta_id) REFERENCES ruta(id),
     CONSTRAINT fk_incidente_bus FOREIGN KEY (bus_id) REFERENCES bus(id)

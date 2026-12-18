@@ -95,4 +95,55 @@ class AuthenticationRateLimitFilterTest {
         assertThat(response.getHeader("Retry-After")).isEqualTo("10");
         assertThat(response.getContentAsString()).contains("temporalmente no disponible");
     }
+
+    @Test
+    void evictsLeastRecentlyUsedEntriesInsteadOfBlockingNewCallersAfterCap() throws Exception {
+        AuthenticationRateLimitFilter filter = new AuthenticationRateLimitFilter();
+        FilterChain chain = (request, response) -> { };
+
+        for (int index = 0; index < 10_250; index++) {
+            int octetC = (index / 250) % 250;
+            int octetD = (index % 250) + 1;
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/login");
+            request.setRemoteAddr("10.0." + octetC + "." + octetD);
+            request.addParameter("username", "traveler");
+            request.addParameter("password", "valid-password");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+
+            filter.doFilter(request, response, chain);
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+
+        MockHttpServletRequest freshRequest = new MockHttpServletRequest("POST", "/login");
+        freshRequest.setRemoteAddr("198.51.100.77");
+        freshRequest.addParameter("username", "traveler");
+        freshRequest.addParameter("password", "valid-password");
+        MockHttpServletResponse freshResponse = new MockHttpServletResponse();
+
+        filter.doFilter(freshRequest, freshResponse, chain);
+        assertThat(freshResponse.getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    void normalizesMatrixParametersBeforeApplyingRateLimitRules() throws Exception {
+        AuthenticationRateLimitFilter filter = new AuthenticationRateLimitFilter();
+        FilterChain chain = (request, response) -> { };
+
+        for (int attempt = 0; attempt < 10; attempt++) {
+            MockHttpServletRequest request = new MockHttpServletRequest("POST", "/contacto_public;jsessionid=evil");
+            request.setRemoteAddr("203.0.113.45");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            filter.doFilter(request, response, chain);
+            assertThat(response.getStatus()).isEqualTo(200);
+        }
+
+        MockHttpServletRequest blockedRequest = new MockHttpServletRequest("POST", "/contacto_public;foo=bar");
+        blockedRequest.setRemoteAddr("203.0.113.45");
+        MockHttpServletResponse blockedResponse = new MockHttpServletResponse();
+        filter.doFilter(blockedRequest, blockedResponse, chain);
+
+        assertThat(blockedResponse.getStatus()).isEqualTo(302);
+        assertThat(blockedResponse.getRedirectedUrl()).isEqualTo("/contacto_public?rateLimited=true");
+        assertThat(blockedResponse.getHeader("Retry-After")).isEqualTo("60");
+    }
 }

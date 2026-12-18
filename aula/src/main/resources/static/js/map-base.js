@@ -25,6 +25,7 @@
         'https://router.project-osrm.org/route/v1/driving/',
         'https://routing.openstreetmap.de/routed-car/route/v1/driving/'
     ];
+    var SERVIDOR_RUTA_PEATONAL = 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/';
     var CACHE_RUTAS_MAX = 40;
     var cacheRutas = new Map();
     var cartografiaBarriosPromise = null;
@@ -42,10 +43,13 @@
     var ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
 
     /* ===================== UTILIDADES ===================== */
+    var metaContextPath = null;
     function urlAplicacion(ruta) {
-        var meta = document.querySelector('meta[name="app-context-path"]');
-        var contexto = meta ? meta.content.replace(/\/+$/, '') : '';
-        return contexto + (ruta.charAt(0) === '/' ? ruta : '/' + ruta);
+        if (metaContextPath === null) {
+            var meta = document.querySelector('meta[name="app-context-path"]');
+            metaContextPath = meta ? meta.content.replace(/\/+$/, '') : '';
+        }
+        return metaContextPath + (ruta.charAt(0) === '/' ? ruta : '/' + ruta);
     }
 
     function escapeHtml(valor) {
@@ -184,10 +188,25 @@
                             var nombre = String(propiedades.nombre || '').trim();
                             if (!nombre) return;
 
-                            elemento.bindTooltip(escapeHtml(nombre), {
-                                sticky: true,
-                                direction: 'auto',
-                                className: 'mu-tooltip'
+                            elemento.bindTooltip(
+                                '<span class="mu-tooltip__kicker">' + escapeHtml(config.tipo) + '</span> ' +
+                                '<strong>' + escapeHtml(nombre) + '</strong>',
+                                {
+                                    sticky: true,
+                                    direction: 'auto',
+                                    className: 'mu-tooltip mu-tooltip--barrio'
+                                }
+                            );
+
+                            elemento.on('mouseover', function () {
+                                if (typeof elemento.setStyle === 'function') {
+                                    elemento.setStyle({ weight: 2.6, fillOpacity: 0.16, opacity: 1 });
+                                }
+                            });
+                            elemento.on('mouseout', function () {
+                                if (typeof elemento.setStyle === 'function') {
+                                    elemento.setStyle({ weight: 1.5, fillOpacity: 0.035, opacity: 0.9 });
+                                }
                             });
 
                             var texto = config.tipo === 'Barrio'
@@ -621,18 +640,16 @@
             '<div class="bp-pin-wrapper bp-pin-wrapper--' + tipo + '">' +
             '  <div class="bp-pin-pulse"></div>' +
             '  <div class="bp-pin">' +
-            '    <span class="bp-pin-icon"><i class="fas ' + iconoFa + '"></i></span>' +
+            '    <span class="bp-pin-icon"><i class="fas ' + iconoFa + '" aria-hidden="true"></i></span>' +
             '    <span class="bp-pin-badge">' + (esOrigen ? 'A' : 'B') + '</span>' +
             '  </div>' +
-            '  <div class="bp-pin-tip"></div>' +
-            '  <div class="bp-pin-shadow"></div>' +
             '</div>';
 
         var icono = L.divIcon({
             className: 'bp-pin-contenedor',
             html: htmlPin,
-            iconSize: [42, 54],
-            iconAnchor: [21, 52],
+            iconSize: [46, 58],
+            iconAnchor: [23, 52],
             tooltipAnchor: [0, -56],
             popupAnchor: [0, -52]
         });
@@ -676,21 +693,22 @@
         datos = datos || {};
         var esParada = datos.tipo !== 'barrio';
         var esTransbordo = datos.transbordo === true;
+        var esAccesible = datos.accesibleMovilidadReducida === true;
         var iconoClase = esTransbordo ? 'fa-right-left' : (esParada ? 'fa-bus-simple' : 'fa-location-crosshairs');
         var claseNodo = esTransbordo ? 'bp-stop--transbordo' : (esParada ? 'bp-stop--parada' : 'bp-stop--barrio');
 
         var htmlMarcador =
-            '<div class="bp-stop ' + claseNodo + '">' +
-            '  <div class="bp-stop__icon"><i class="fas ' + iconoClase + '"></i></div>' +
+            '<div class="bp-stop ' + claseNodo + (esAccesible ? ' bp-stop--accesible' : '') + '">' +
+            '  <div class="bp-stop__icon"><i class="fas ' + iconoClase + '" aria-hidden="true"></i></div>' +
             '  <div class="bp-stop__badge">' + escapeHtml(numero) + '</div>' +
-            '  <div class="bp-stop__ring"></div>' +
+            (esAccesible ? '  <span class="bp-stop__pmr" title="Accesible PMR"><i class="fas fa-wheelchair" aria-hidden="true"></i></span>' : '') +
             '</div>';
 
         var icono = L.divIcon({
             className: 'bp-stop-contenedor',
             html: htmlMarcador,
-            iconSize: [32, 32],
-            iconAnchor: [16, 16],
+            iconSize: [34, 34],
+            iconAnchor: [17, 17],
             popupAnchor: [0, -20],
             tooltipAnchor: [0, -18]
         });
@@ -699,6 +717,10 @@
         if (datos.barrio) detalle.push('<div class="mu-popup__meta-item"><i class="fas fa-map-pin"></i> <span>Barrio: <strong>' + escapeHtml(datos.barrio) + '</strong></span></div>');
         if (datos.ubicacion) detalle.push('<div class="mu-popup__meta-item"><i class="fas fa-road"></i> <span>' + escapeHtml(datos.ubicacion) + '</span></div>');
         if (datos.referencia) detalle.push('<div class="mu-popup__meta-item"><i class="fas fa-landmark"></i> <span>Ref.: ' + escapeHtml(datos.referencia) + '</span></div>');
+        if (esAccesible) {
+            detalle.push('<div class="mu-popup__meta-item"><i class="fas fa-wheelchair"></i> <span>Accesible para movilidad reducida' +
+                (datos.observacionesAccesibilidad ? ' · ' + escapeHtml(datos.observacionesAccesibilidad) : '') + '</span></div>');
+        }
         if (!esParada) detalle.push('<p class="mu-popup__nota"><i class="fas fa-info-circle"></i> Centro del barrio (sin parada física registrada).</p>');
         if (esTransbordo && datos.rutaSiguiente) {
             detalle.push('<div class="mu-popup__transfer-alert"><i class="fas fa-arrow-right-arrow-left"></i> <strong>Transbordo necesario</strong>: Cambiar a la ruta <em>' + escapeHtml(datos.rutaSiguiente) + '</em> aquí.</div>');
@@ -794,7 +816,9 @@
             }
             try {
                 var ruta = await consultarServidorRuta(SERVIDORES_RUTA[i], coords, senal);
-                if (!ruta.geometry || !Number.isFinite(ruta.distance) || !Number.isFinite(ruta.duration)) {
+                if (!geometriaRutaValida(ruta.geometry)
+                    || !Number.isFinite(ruta.distance) || ruta.distance < 0
+                    || !Number.isFinite(ruta.duration) || ruta.duration < 0) {
                     throw new Error('El servidor de rutas devolvió información incompleta');
                 }
                 var resultado = {
@@ -813,12 +837,62 @@
         throw ultimoError || new Error('Sin ruta disponible');
     }
 
+    function geometriaRutaValida(geometria) {
+        if (!geometria || !Array.isArray(geometria.coordinates)) return false;
+        var lineas;
+        if (geometria.type === 'LineString') lineas = [geometria.coordinates];
+        else if (geometria.type === 'MultiLineString') lineas = geometria.coordinates;
+        else return false;
+        return lineas.length > 0 && lineas.every(function (linea) {
+            return Array.isArray(linea) && linea.length >= 2 && linea.every(function (coordenada) {
+                return Array.isArray(coordenada) && coordenada.length >= 2
+                    && Number.isFinite(coordenada[0]) && coordenada[0] >= -180 && coordenada[0] <= 180
+                    && Number.isFinite(coordenada[1]) && coordenada[1] >= -90 && coordenada[1] <= 90;
+            });
+        });
+    }
+
+    async function obtenerRutaPeatonalOSRM(origen, destino, senal) {
+        if (!origen || !destino
+            || !Number.isFinite(origen.lat) || !Number.isFinite(origen.lng)
+            || !Number.isFinite(destino.lat) || !Number.isFinite(destino.lng)) {
+            throw new Error('Las paradas no tienen coordenadas peatonales válidas.');
+        }
+        var coords = origen.lng + ',' + origen.lat + ';' + destino.lng + ',' + destino.lat;
+        var ruta = await consultarServidorRuta(SERVIDOR_RUTA_PEATONAL, coords, senal);
+        if (!ruta.geometry || ruta.geometry.type !== 'LineString'
+            || !geometriaRutaValida(ruta.geometry)
+            || !Number.isFinite(ruta.distance) || ruta.distance < 0
+            || !Number.isFinite(ruta.duration) || ruta.duration < 0) {
+            throw new Error('El servicio peatonal devolvió una ruta incompleta.');
+        }
+        var inicioRuta = { lng: ruta.geometry.coordinates[0][0], lat: ruta.geometry.coordinates[0][1] };
+        var finRuta = ruta.geometry.coordinates[ruta.geometry.coordinates.length - 1];
+        if (distanciaCoordenadasMetros(origen, inicioRuta) > 35
+            || distanciaCoordenadasMetros(destino, { lng: finRuta[0], lat: finRuta[1] }) > 35) {
+            throw new Error('La ruta peatonal no conecta con precisión suficiente con las coordenadas de las paradas.');
+        }
+        return {
+            geometry: ruta.geometry,
+            distanciaKm: ruta.distance / 1000,
+            tiempoMin: Math.max(1, Math.round(ruta.duration / 60))
+        };
+    }
+
+    function distanciaCoordenadasMetros(a, b) {
+        var latitudMedia = (a.lat + b.lat) * Math.PI / 360;
+        var diferenciaEste = (b.lng - a.lng) * 111320 * Math.cos(latitudMedia);
+        var diferenciaNorte = (b.lat - a.lat) * 110540;
+        return Math.hypot(diferenciaEste, diferenciaNorte);
+    }
+
     /** Devuelve { base, linea }: borde+resplandor y línea principal de la ruta. */
-    function crearCapasRuta(geometry) {
+    function crearCapasRuta(geometry, color) {
+        color = color || '#35d1d5';
         var redondo = { lineJoin: 'round', lineCap: 'round' };
-        var borde = L.geoJSON(geometry, { style: Object.assign({ color: '#04161a', weight: 12, opacity: 0.8 }, redondo), interactive: false });
-        var brillo = L.geoJSON(geometry, { style: Object.assign({ color: '#20c6cf', weight: 22, opacity: 0.16 }, redondo), interactive: false });
-        var linea = L.geoJSON(geometry, { style: Object.assign({ color: '#35d1d5', weight: 6, opacity: 0.98 }, redondo) });
+        var borde = L.geoJSON(geometry, { style: Object.assign({ color: '#03131a', weight: 13, opacity: 0.86 }, redondo), interactive: false });
+        var brillo = L.geoJSON(geometry, { style: Object.assign({ color: color, weight: 24, opacity: 0.18 }, redondo), interactive: false });
+        var linea = L.geoJSON(geometry, { style: Object.assign({ color: color, weight: 6.5, opacity: 0.98 }, redondo) });
         return { base: L.layerGroup([brillo, borde]), linea: linea };
     }
 
@@ -857,6 +931,19 @@
 
     var cargasActivas = 0;
     var indicador = null;
+    var indicadorEtiqueta = null;
+    var indicadorEstadoBadge = null;
+    var indicadorConsejo = null;
+    var inicioCargaMs = 0;
+    var temporizadorConsejo = null;
+    var temporizadorConsejos = null;
+    var temporizadorTiempoCarga = null;
+    var consejosCarga = [
+        'Organizando rutas, paradas y transbordos disponibles.',
+        'El mapa interactivo permanece disponible mientras termina la consulta.',
+        'En cuanto esté listo, podrás comparar tiempos y ubicaciones.'
+    ];
+    var indiceConsejo = 0;
 
     function mostrarCargando(texto) {
         cargasActivas++;
@@ -864,16 +951,83 @@
             indicador = document.createElement('div');
             indicador.className = 'mu-cargando';
             indicador.setAttribute('role', 'status');
-            indicador.innerHTML = '<span class="mu-spinner" aria-hidden="true"></span><span class="mu-cargando__texto"></span>';
+            indicador.setAttribute('aria-live', 'polite');
+
+            var autobus = document.createElement('span');
+            autobus.className = 'mu-spinner';
+            autobus.setAttribute('aria-hidden', 'true');
+            autobus.innerHTML =
+                '<span class="mu-spinner__ring"></span>' +
+                '<svg class="mu-spinner__icon" viewBox="0 0 24 24" fill="none">' +
+                '<rect x="5" y="4.5" width="14" height="12.5" rx="3.5" stroke="currentColor" stroke-width="1.8"/>' +
+                '<path d="M5 9.5h14M8.5 13.5h.01M15.5 13.5h.01M7.5 17v1.8M16.5 17v1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>' +
+                '</svg>';
+
+            var textoCarga = document.createElement('span');
+            textoCarga.className = 'mu-cargando__texto';
+            var cabecera = document.createElement('span');
+            cabecera.className = 'mu-cargando__cabecera';
+            indicadorEtiqueta = document.createElement('span');
+            indicadorEtiqueta.className = 'mu-cargando__etiqueta';
+            indicadorEstadoBadge = document.createElement('span');
+            indicadorEstadoBadge.className = 'mu-cargando__estado';
+            indicadorEstadoBadge.textContent = 'En curso';
+            cabecera.append(indicadorEtiqueta, indicadorEstadoBadge);
+
+            var barra = document.createElement('span');
+            barra.className = 'mu-cargando__barra';
+            barra.setAttribute('aria-hidden', 'true');
+
+            indicadorConsejo = document.createElement('span');
+            indicadorConsejo.className = 'mu-cargando__consejo';
+
+            textoCarga.append(cabecera, barra, indicadorConsejo);
+            indicador.append(autobus, textoCarga);
             document.body.appendChild(indicador);
         }
-        indicador.querySelector('.mu-cargando__texto').textContent = texto || 'Cargando…';
+
+        if (cargasActivas === 1) {
+            inicioCargaMs = Date.now();
+            indicadorEstadoBadge.textContent = 'En curso';
+            indicador.classList.remove('mu-cargando--lento');
+        }
+
+        indicadorEtiqueta.textContent = texto || 'Cargando…';
+        indicadorConsejo.textContent = consejosCarga[indiceConsejo];
         indicador.hidden = false;
+        indicador.classList.add('mu-cargando--consejo');
+
+        window.clearTimeout(temporizadorConsejo);
+        window.clearInterval(temporizadorConsejos);
+        window.clearInterval(temporizadorTiempoCarga);
+
+        temporizadorTiempoCarga = window.setInterval(function () {
+            if (!indicador || indicador.hidden) return;
+            var segundos = Math.floor((Date.now() - inicioCargaMs) / 1000);
+            if (segundos >= 4) {
+                indicador.classList.add('mu-cargando--lento');
+                indicadorEstadoBadge.textContent = 'Casi listo · ' + segundos + ' s';
+            } else if (segundos >= 2) {
+                indicadorEstadoBadge.textContent = segundos + ' s';
+            }
+        }, 1000);
+
+        temporizadorConsejos = window.setInterval(function () {
+            if (!indicador || indicador.hidden) return;
+            indiceConsejo = (indiceConsejo + 1) % consejosCarga.length;
+            indicadorConsejo.textContent = consejosCarga[indiceConsejo];
+        }, 4200);
     }
 
     function ocultarCargando() {
         cargasActivas = Math.max(0, cargasActivas - 1);
-        if (cargasActivas === 0 && indicador) indicador.hidden = true;
+        if (cargasActivas === 0 && indicador) {
+            indicador.hidden = true;
+            indicador.classList.remove('mu-cargando--consejo', 'mu-cargando--lento');
+            window.clearTimeout(temporizadorConsejo);
+            window.clearInterval(temporizadorConsejos);
+            window.clearInterval(temporizadorTiempoCarga);
+        }
     }
 
     /**
@@ -915,6 +1069,7 @@
         crearMarcadorParada: crearMarcadorParada,
         ubicarExtremos: ubicarExtremos,
         obtenerRutaOSRM: obtenerRutaOSRM,
+        obtenerRutaPeatonalOSRM: obtenerRutaPeatonalOSRM,
         crearCapasRuta: crearCapasRuta,
         mostrarAviso: mostrarAviso,
         mostrarCargando: mostrarCargando,
