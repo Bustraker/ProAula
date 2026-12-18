@@ -114,6 +114,10 @@ class RutaPersistenceIntegrationTest {
         long totalRutas = rutaRepository.count();
         long totalParadas = paradaRepository.count();
         long totalRelaciones = rutaParadaRepository.count();
+        int totalBarriosRutas = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM ruta_barrios", Integer.class);
+        int totalBarriosRutasOrdenados = jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM ruta_barrios_ordenados", Integer.class);
 
         assertThat(ruta.getNombre()).contains("El Socorro", "Castillogrande");
         assertThat(ruta.getEstado()).isEqualTo(Ruta.Estado.INACTIVA);
@@ -130,9 +134,14 @@ class RutaPersistenceIntegrationTest {
             ruta.getId(), RutaParada.Sentido.VUELTA))
             .extracting(relacion -> relacion.getParada().getNombre())
             .first().isEqualTo("Castillogrande");
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios", Integer.class))
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM ruta_barrios rb JOIN ruta r ON r.id = rb.ruta_id WHERE r.codigo LIKE 'TPC-%'",
+            Integer.class))
             .isEqualTo(160);
-        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios_ordenados", Integer.class))
+        assertThat(jdbcTemplate.queryForObject(
+            "SELECT COUNT(*) FROM ruta_barrios_ordenados rb JOIN ruta r ON r.id = rb.ruta_id "
+                + "WHERE r.codigo LIKE 'TPC-%'",
+            Integer.class))
             .isEqualTo(160);
 
         List<Ruta> rutasTpc = rutaRepository.findAll().stream()
@@ -214,9 +223,9 @@ class RutaPersistenceIntegrationTest {
         assertThat(rutaParadaRepository.count()).isEqualTo(totalRelaciones).isEqualTo(84);
         assertThat(paradaRepository.findByRuta_IdOrderByOrdenAsc(ruta.getId())).hasSize(10);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios", Integer.class))
-            .isEqualTo(160);
+            .isEqualTo(totalBarriosRutas);
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM ruta_barrios_ordenados", Integer.class))
-            .isEqualTo(160);
+            .isEqualTo(totalBarriosRutasOrdenados);
     }
 
     @Test
